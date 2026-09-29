@@ -1,0 +1,27 @@
+name: Neon connection check
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/db-connection-check.yml
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Check both connections
+        env:
+          POOLED_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+          PGOPTIONS: -c default_transaction_read_only=on
+        run: |
+          set -euo pipefail
+          test -n "$POOLED_URL" && test -n "$DIRECT_URL"
+          for kind in pooled direct; do
+            if [[ "$kind" == pooled ]]; then url="$POOLED_URL"; else url="$DIRECT_URL"; fi
+            test "$(psql "$url" -X -qAt -v ON_ERROR_STOP=1 -c 'SELECT 1')" = 1
+            echo "$kind connection succeeded"
+          done
