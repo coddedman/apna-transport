@@ -1,7 +1,7 @@
 // Pure access rules, shared by the proxy (page access) and requireTenant (server actions).
 
-// Field managers do field work only: log trips and expenses.
-const FIELD_PATHS = ['/dashboard/trips', '/dashboard/expenses']
+// Field managers do field work only: log trips and expenses, review their WhatsApp drafts.
+const FIELD_PATHS = ['/dashboard/trips', '/dashboard/expenses', '/dashboard/inbox']
 export const FIELD_HOME = '/dashboard/trips'
 
 export function canVisit(role: string | undefined, path: string) {

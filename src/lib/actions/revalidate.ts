@@ -20,4 +20,5 @@ export async function revalidateDashboard() {
   revalidatePath('/dashboard/reports')
   revalidatePath('/dashboard/transactions')
   revalidatePath('/dashboard/partners')
+  revalidatePath('/dashboard/inbox')
 }

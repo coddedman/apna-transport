@@ -50,6 +50,11 @@ const navItems = [
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7a2 2 0 012-2h13a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z" /><path d="M16 12h4" /><path d="M16.5 12a.5 .5 0 100 .01" /></svg>
         ), label: 'Expenses', hi: 'खर्च'
       },
+      {
+        href: '/dashboard/inbox', icon: (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 13l3-8h12l3 8v6H3z" /><path d="M3 13h5l1 2h6l1-2h5" /></svg>
+        ), label: 'Inbox', hi: 'इनबॉक्स'
+      },
     ],
   },
   {
@@ -97,7 +102,7 @@ const navItems = [
 const allItems = navItems.flatMap(section => section.items)
 const workspaceSections = [
   { section: 'Workspace', paths: ['/dashboard', '/dashboard/reports'] },
-  { section: 'Operations', paths: ['/dashboard/trips', '/dashboard/expenses'] },
+  { section: 'Operations', paths: ['/dashboard/trips', '/dashboard/expenses', '/dashboard/inbox'] },
   { section: 'Fleet & Contracts', paths: ['/dashboard/vehicles', '/dashboard/owners', '/dashboard/projects'] },
   { section: 'Finance', paths: ['/dashboard/bills', '/dashboard/settlements', '/dashboard/billing'] },
   { section: 'Organization', paths: ['/dashboard/employees', '/dashboard/partners'] },

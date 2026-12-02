@@ -6,7 +6,7 @@ const { resolve } = require('node:path')
 loadEnvConfig(process.cwd(), true, { info() {}, error() {} })
 const client = new Client({ connectionString: process.env.DIRECT_URL || process.env.DATABASE_URL, connectionTimeoutMillis: 15000 })
 // One marker column per upgrade file; --check fails the build if any is missing.
-const REQUIRED = [['Trip', 'partyBillId'], ['PartyBill', 'tripLinked'], ['Transporter', 'trialEndsAt'], ['PartyBill', 'draft']]
+const REQUIRED = [['Trip', 'partyBillId'], ['PartyBill', 'tripLinked'], ['PartyBill', 'draft'], ['Transporter', 'trialEndsAt'], ['User', 'phone'], ['ExpenseDraft', 'items']]
 async function main() {
   await client.connect()
   try {
