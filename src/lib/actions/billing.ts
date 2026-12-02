@@ -1,7 +1,7 @@
 'use server'
 
 import { prisma } from '@/lib/db'
-import { auth } from '@/lib/auth'
+import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
 import { unrecoveredAdvance } from '@/lib/finance/settlement'
 
@@ -10,9 +10,7 @@ import { unrecoveredAdvance } from '@/lib/finance/settlement'
 // ========================
 
 export async function setVehicleRateOverride(vehicleId: string, ownerRateOverride: number | null) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
   const vehicle = await prisma.vehicle.findFirst({ where: { id: vehicleId, owner: { transporterId } } })
   if (!vehicle) throw new Error('Vehicle not found')
   await prisma.vehicle.update({ where: { id: vehicleId }, data: { ownerRateOverride } })
@@ -21,9 +19,7 @@ export async function setVehicleRateOverride(vehicleId: string, ownerRateOverrid
 }
 
 export async function setOwnerRateOverride(ownerId: string, ownerRateOverride: number | null) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
   const owner = await prisma.owner.findFirst({ where: { id: ownerId, transporterId } })
   if (!owner) throw new Error('Owner not found')
   await prisma.owner.update({ where: { id: ownerId }, data: { ownerRateOverride } })
@@ -77,9 +73,7 @@ export async function generateBill(
   vehicleIds?: string[],
   deductibleExpenseTypes: string[] = ['TOLL', 'OWNER_ADVANCE']
 ): Promise<BillSummary> {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const isTillDate = period.type === 'till_date'
   const rawStartDate = isTillDate ? new Date('2000-01-01') : new Date(period.startDate)
@@ -307,16 +301,12 @@ export async function generateBill(
 }
 
 export async function getVehiclesWithRates() {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) return []
+  const { transporterId } = await requireTenant()
   return prisma.vehicle.findMany({ where: { owner: { transporterId } }, include: { owner: true, project: true }, orderBy: { plateNo: 'asc' } })
 }
 
 export async function getOwnersWithRates() {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) return []
+  const { transporterId } = await requireTenant()
   return prisma.owner.findMany({ where: { transporterId }, include: { vehicles: { include: { project: true } } }, orderBy: { ownerName: 'asc' } })
 }
 
@@ -326,9 +316,7 @@ export async function getOwnersWithRates() {
  * but adds trip-level detail for the bill display and PDF export.
  */
 export async function generateBillFromSettlement(settlementId: string): Promise<BillSummary> {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const settlement = await prisma.settlement.findUnique({
     where: { id: settlementId },

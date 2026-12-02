@@ -36,7 +36,7 @@ export default function RegisterPage() {
         </div>
 
         <h1 className="login-title">Create Account</h1>
-        <p className="login-subtitle">Register your transport company</p>
+        <p className="login-subtitle">Register your transport company — 14-day free trial</p>
 
         <form onSubmit={handleSubmit} className="login-form">
           {error && <div className="login-error"><span>⚠️</span> {error}</div>}
@@ -60,7 +60,7 @@ export default function RegisterPage() {
 
           <div className="form-group">
             <label className="form-label">Password</label>
-            <input name="password" type="password" className="form-input" placeholder="••••••••" required />
+            <input name="password" type="password" className="form-input" placeholder="At least 8 characters" minLength={8} required />
           </div>
 
           <button type="submit" className="btn btn-primary login-btn" disabled={loading}>

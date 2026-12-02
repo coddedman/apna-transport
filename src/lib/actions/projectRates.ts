@@ -1,6 +1,6 @@
 'use server'
 
-import { auth } from '@/lib/auth'
+import { requireTenant } from '@/lib/tenant'
 import { prisma } from '@/lib/db'
 
 export interface ProjectRateData {
@@ -37,9 +37,7 @@ function getMonday(date: Date): string {
 }
 
 export async function fetchProjectRateData(projectId: string): Promise<ProjectRateData> {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const [project, trips, expenses] = await Promise.all([
     prisma.project.findUnique({
@@ -107,9 +105,7 @@ export async function fetchProjectRateData(projectId: string): Promise<ProjectRa
 }
 
 export async function updateProjectRates(projectId: string, partyRate: number, ownerRate: number) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const project = await prisma.project.findUnique({
     where: { id: projectId },

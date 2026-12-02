@@ -3,6 +3,7 @@
 import { prisma } from '@/lib/db'
 import { auth } from '@/lib/auth'
 import bcrypt from 'bcryptjs'
+import { revalidatePath } from 'next/cache'
 
 export async function getTransporters() {
   const session = await auth()
@@ -153,7 +154,7 @@ export async function onboardTransporter(formData: FormData) {
 
   const name = formData.get('name') as string
   const registration = formData.get('registration') as string
-  const adminEmail = formData.get('adminEmail') as string
+  const adminEmail = (formData.get('adminEmail') as string)?.trim().toLowerCase()
   const adminPassword = formData.get('adminPassword') as string
 
   if (!name || !adminEmail || !adminPassword) {
@@ -195,4 +196,13 @@ export async function onboardTransporter(formData: FormData) {
     transporterName: result.transporter.name,
     adminEmail: result.user.email,
   }
+}
+
+// Activate a self-signup tenant after its trial (or suspend one). Active tenants are never blocked.
+export async function setTransporterActive(id: string, active: boolean) {
+  if ((await auth())?.user?.role !== 'SUPER_ADMIN') throw new Error('Unauthorized: Super Admin access required')
+  // Suspending clears the trial so the tenant is blocked immediately.
+  await prisma.transporter.update({ where: { id }, data: active ? { active: true } : { active: false, trialEndsAt: null } })
+  revalidatePath('/platform/transporters')
+  revalidatePath(`/platform/transporters/${id}`)
 }

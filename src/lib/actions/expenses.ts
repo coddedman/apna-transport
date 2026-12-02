@@ -1,14 +1,12 @@
 'use server'
 
 import { prisma } from '@/lib/db'
-import { auth } from '@/lib/auth'
+import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
 import { ExpenseType } from '@prisma/client'
 
 export async function createExpense(formData: FormData) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant('FIELD_MANAGER')
 
   const vehicleId = formData.get('vehicleId') as string
   const amount = parseFloat(formData.get('amount') as string)
@@ -53,9 +51,7 @@ export async function createMultipleExpenses(expensesData: {
   date: string
   projectId?: string
 }[]) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant('FIELD_MANAGER')
 
   if (!expensesData || expensesData.length === 0) return { count: 0 }
 
@@ -91,9 +87,7 @@ export async function createMultipleExpenses(expensesData: {
 }
 
 export async function updateExpense(formData: FormData) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant('FIELD_MANAGER')
 
   const expenseId = formData.get('expenseId') as string
   const amount = parseFloat(formData.get('amount') as string)
@@ -134,9 +128,7 @@ export async function updateExpense(formData: FormData) {
 }
 
 export async function deleteExpense(expenseId: string) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant('FIELD_MANAGER')
 
   const expense = await prisma.expense.findFirst({
     where: { id: expenseId },

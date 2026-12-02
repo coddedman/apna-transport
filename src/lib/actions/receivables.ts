@@ -1,7 +1,7 @@
 'use server'
 
 import { prisma } from '@/lib/db'
-import { auth } from '@/lib/auth'
+import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
 import { BillStatus } from '@prisma/client'
 import { incentiveTotal, totalPayableFor, outstandingFor, statusFor, money, validDate, validateAmount } from '@/lib/finance/receivables'
@@ -10,10 +10,7 @@ import { summarizeTrips, validateTripSelection } from '@/lib/finance/tripBilling
 import { financeTransaction } from '@/lib/finance/transaction'
 
 async function getTransporterId() {
-  const session = await auth()
-  const tid = (session?.user as any)?.transporterId
-  if (!tid || session?.user?.role === 'OWNER') throw new Error('Unauthorized')
-  return tid
+  return (await requireTenant()).transporterId
 }
 
 export async function createPartyBill(data: {

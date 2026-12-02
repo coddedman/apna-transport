@@ -1,7 +1,7 @@
 'use server'
 
 import { prisma } from '@/lib/db'
-import { auth } from '@/lib/auth'
+import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
 import { unrecoveredAdvance } from '@/lib/finance/settlement'
 
@@ -175,16 +175,12 @@ async function computeSettlement(formData: FormData, transporterId: string): Pro
 }
 
 export async function previewSettlement(formData: FormData): Promise<SettlementCalc> {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
   return computeSettlement(formData, transporterId)
 }
 
 export async function generateSettlement(formData: FormData) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const calc = await computeSettlement(formData, transporterId)
 
@@ -225,9 +221,7 @@ export async function generateSettlement(formData: FormData) {
 }
 
 export async function markSettled(settlementId: string, paidAmountInput?: number, carryForwardInput?: number) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const settlement = await prisma.settlement.findUnique({
     where: { id: settlementId },
@@ -270,9 +264,7 @@ export async function markSettled(settlementId: string, paidAmountInput?: number
 }
 
 export async function deleteSettlement(settlementId: string) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const settlement = await prisma.settlement.findUnique({
     where: { id: settlementId },
@@ -304,9 +296,7 @@ export async function updateSettlement(
   settlementId: string,
   data: { totalRevenue?: number; totalFuel?: number; totalAdvances?: number; totalMaint?: number; totalTolls?: number; totalOther?: number }
 ) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const settlement = await prisma.settlement.findUnique({
     where: { id: settlementId },
@@ -342,9 +332,7 @@ export async function updateSettlement(
 }
 
 export async function getSettlementById(settlementId: string) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const settlement = await prisma.settlement.findUnique({
     where: { id: settlementId },

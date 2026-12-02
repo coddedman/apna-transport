@@ -1,13 +1,11 @@
 'use server'
 
 import { prisma } from '@/lib/db'
-import { auth } from '@/lib/auth'
+import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
 
 export async function createOwnerAdvance(formData: FormData) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const ownerId   = formData.get('ownerId') as string
   const amount    = parseFloat(formData.get('amount') as string)
@@ -32,9 +30,7 @@ export async function createOwnerAdvance(formData: FormData) {
 }
 
 export async function updateOwnerAdvance(formData: FormData) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const advanceId = formData.get('advanceId') as string
   const amount    = parseFloat(formData.get('amount') as string)
@@ -65,9 +61,7 @@ export async function updateOwnerAdvance(formData: FormData) {
 }
 
 export async function deleteOwnerAdvance(advanceId: string) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const advance = await prisma.ownerAdvance.findFirst({
     where: { id: advanceId },

@@ -1,13 +1,10 @@
 'use server'
 
 import { prisma } from '@/lib/db'
-import { auth } from '@/lib/auth'
+import { requireTenant } from '@/lib/tenant'
 
 async function getTransporterId() {
-  const session = await auth()
-  const tid = (session?.user as any)?.transporterId
-  if (!tid) throw new Error('Unauthorized')
-  return tid
+  return (await requireTenant('FIELD_MANAGER')).transporterId
 }
 
 // ========================

@@ -110,6 +110,9 @@ model Transporter {
   id           String    @id @default(cuid())
   name         String
   registration String?   // GST/Business ID
+  // Self-signup tenants start inactive with a trial; existing/onboarded tenants are active.
+  active           Boolean   @default(true)
+  trialEndsAt      DateTime?
   users            User[]
   projects         Project[]
   owners           Owner[]

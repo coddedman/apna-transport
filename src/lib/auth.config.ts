@@ -1,4 +1,5 @@
 import type { NextAuthConfig } from 'next-auth'
+import { canVisit, FIELD_HOME } from '@/lib/access'
 
 export const authConfig = {
   providers: [], // List providers here
@@ -25,6 +26,9 @@ export const authConfig = {
           }
           if (isDashboard && user?.role === 'OWNER') {
             return Response.redirect(new URL('/owner', nextUrl))
+          }
+          if (isDashboard && !canVisit(user?.role, nextUrl.pathname)) {
+            return Response.redirect(new URL(FIELD_HOME, nextUrl))
           }
           if (isPlatform && user?.role !== 'SUPER_ADMIN') {
             return Response.redirect(new URL('/dashboard', nextUrl))

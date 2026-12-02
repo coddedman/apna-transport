@@ -3,6 +3,7 @@
 import { prisma } from '@/lib/db'
 import { auth } from '@/lib/auth'
 import bcrypt from 'bcryptjs'
+import { TRIAL_DAYS } from '@/lib/access'
 
 export async function changePassword(formData: FormData) {
   const session = await auth()
@@ -40,24 +41,30 @@ export async function changePassword(formData: FormData) {
 }
 
 export async function registerTransporter(formData: FormData) {
-  const name = formData.get('name') as string
-  const email = formData.get('email') as string
+  const name = (formData.get('name') as string)?.trim()
+  const email = (formData.get('email') as string)?.trim().toLowerCase()
   const password = formData.get('password') as string
-  const registration = formData.get('registration') as string
+  const registration = (formData.get('registration') as string)?.trim() || null
 
-  if (!name || !email || !password) throw new Error('Missing fields')
+  if (!name || !email || !password) throw new Error('Company name, email and password are required')
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email address')
+  if (password.length < 8) throw new Error('Password must be at least 8 characters')
+  if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) throw new Error('An account with this email already exists')
 
   const hashedPassword = await bcrypt.hash(password, 10)
 
-  return await prisma.$transaction(async (tx) => {
+  // ponytail: no email verification or signup rate limit; add both before advertising the signup page widely.
+  await prisma.$transaction(async (tx) => {
     const transporter = await tx.transporter.create({
       data: {
         name,
         registration,
+        active: false,
+        trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 86400000),
       }
     })
 
-    const user = await tx.user.create({
+    await tx.user.create({
       data: {
         email,
         password: hashedPassword,
@@ -66,6 +73,5 @@ export async function registerTransporter(formData: FormData) {
       }
     })
 
-    return { transporter, user }
   })
 }

@@ -25,7 +25,7 @@ interface TripsPageProps {
 
 export default async function TripsPage({ searchParams }: TripsPageProps) {
   const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
+  const transporterId = session?.user?.transporterId
 
   if (!transporterId) return <div>Unauthorized</div>
 
@@ -59,6 +59,10 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
     getProjects()
   ])
 
+  // Field managers log trips but don't see rates, revenue or margins — not even in the data sent to the browser.
+  const showMoney = session?.user?.role !== 'FIELD_MANAGER'
+  const money = (n: number) => (showMoney ? n : 0)
+
   // Format the data dynamically
   const trips = tripsData.map(t => ({
     id: t.id,
@@ -75,11 +79,11 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
     weight: t.weight,
     invoiceNo: t.invoiceNo || 'N/A',
     lrNo: t.lrNo || 'N/A',
-    partyRate: t.partyRate,
-    ownerRate: t.ownerRate,
-    partyAmount: t.partyFreightAmount,
-    ownerAmount: t.ownerFreightAmount,
-    profit: t.partyFreightAmount - t.ownerFreightAmount,
+    partyRate: money(t.partyRate),
+    ownerRate: money(t.ownerRate),
+    partyAmount: money(t.partyFreightAmount),
+    ownerAmount: money(t.ownerFreightAmount),
+    profit: money(t.partyFreightAmount - t.ownerFreightAmount),
     driver: 'Unknown', // Not in schema yet, keep generic
     rawDate: t.date.toISOString(),
     vehicleId: t.vehicleId,
@@ -103,11 +107,13 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
     { key: 'lrNo', label: 'LR No.' },
     { key: 'project', label: 'Project' },
     { key: 'weight', label: 'Net Wt (MT)' },
-    { key: 'partyRate', label: 'Revenue Rate' },
-    { key: 'ownerRate', label: 'Payout Rate' },
-    { key: 'partyAmount', label: 'Total Revenue' },
-    { key: 'ownerAmount', label: 'Total Payout' },
-    { key: 'profit', label: 'Margin' },
+    ...(showMoney ? [
+      { key: 'partyRate', label: 'Revenue Rate' },
+      { key: 'ownerRate', label: 'Payout Rate' },
+      { key: 'partyAmount', label: 'Total Revenue' },
+      { key: 'ownerAmount', label: 'Total Payout' },
+      { key: 'profit', label: 'Margin' },
+    ] : []),
   ]
 
   return (
@@ -136,6 +142,7 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
             <div className="stat-card-value">{totalWeight.toFixed(1)} MT</div>
             <div className="stat-card-label">Total Weight</div>
           </div>
+          {showMoney && <>
           <div className="stat-card info">
             <div className="stat-card-header">
               <div className="stat-card-icon info">💰</div>
@@ -150,6 +157,7 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
             <div className="stat-card-value">₹{totalProfit.toLocaleString('en-IN')}</div>
             <div className="stat-card-label">Net Trip Profit</div>
           </div>
+          </>}
         </div>
 
         {/* Filter Bar — server-side via GET form */}
@@ -209,7 +217,7 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
           </div>
 
           {/* Mobile totals summary */}
-          <div className="mobile-totals-bar">
+          {showMoney && <div className="mobile-totals-bar">
             <div className="mobile-totals-grid">
               <div className="mobile-total-item">
                 <span className="mobile-total-label">Revenue</span>
@@ -224,7 +232,7 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
                 <span className="mobile-total-value" style={{ color: totalProfit >= 0 ? 'var(--color-success)' : 'var(--color-danger)' }}>₹{totalProfit.toLocaleString('en-IN')}</span>
               </div>
             </div>
-          </div>
+          </div>}
 
           {/* Desktop table */}
           <div className="desktop-only-table">
@@ -238,18 +246,20 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
                     <th>LR NO. (Yellow Sl No)</th>
                     <th>Project</th>
                     <th>NET WT (MT)</th>
+                    {showMoney && <>
                     <th>Revenue Rate</th>
                     <th>Payout Rate</th>
                     <th>Total Revenue</th>
                     <th>Total Payout</th>
                     <th>Margin</th>
+                    </>}
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {trips.length === 0 ? (
                     <tr>
-                      <td colSpan={12} style={{ textAlign: 'center', color: 'var(--color-text-muted)', padding: '30px' }}>
+                      <td colSpan={showMoney ? 12 : 7} style={{ textAlign: 'center', color: 'var(--color-text-muted)', padding: '30px' }}>
                         No trips {hasFilter ? 'found for selected filters.' : 'recorded yet.'}
                       </td>
                     </tr>
@@ -262,11 +272,13 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
                         <td>{trip.lrNo}</td>
                         <td>{trip.project}</td>
                         <td style={{ fontWeight: 600 }}>{trip.weight}</td>
+                        {showMoney && <>
                         <td>₹{trip.partyRate}</td>
                         <td>₹{trip.ownerRate}</td>
                         <td style={{ color: 'var(--color-success)', fontWeight: 700 }}>₹{trip.partyAmount.toLocaleString('en-IN')}</td>
                         <td style={{ color: 'var(--color-warning)', fontWeight: 700 }}>₹{trip.ownerAmount.toLocaleString('en-IN')}</td>
                         <td style={{ color: trip.profit >= 0 ? 'var(--color-success)' : 'var(--color-danger)', fontWeight: 700 }}>₹{trip.profit.toLocaleString('en-IN')}</td>
+                        </>}
                         <td>
                           <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
                             <EditTripButton 
@@ -285,10 +297,12 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
                   <tr>
                     <td colSpan={5} style={{ fontWeight: 700, color: 'var(--color-text-primary)' }}>Totals</td>
                     <td style={{ fontWeight: 700, color: 'var(--color-text-primary)' }}>{totalWeight.toFixed(1)}</td>
+                    {showMoney && <>
                     <td colSpan={2}>—</td>
                     <td style={{ fontWeight: 700, color: 'var(--color-success)' }}>₹{totalRevenue.toLocaleString('en-IN')}</td>
                     <td style={{ fontWeight: 700, color: 'var(--color-warning)' }}>₹{totalPayout.toLocaleString('en-IN')}</td>
                     <td style={{ fontWeight: 700, color: totalProfit >= 0 ? 'var(--color-success)' : 'var(--color-danger)' }}>₹{totalProfit.toLocaleString('en-IN')}</td>
+                    </>}
                   </tr>
                 </tfoot>
               </table>
@@ -321,6 +335,7 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
                         <span className="mobile-card-field-label">Weight</span>
                         <span className="mobile-card-field-value highlight">{trip.weight} MT</span>
                       </div>
+                      {showMoney && <>
                       <div className="mobile-card-field">
                         <span className="mobile-card-field-label">Revenue</span>
                         <span className="mobile-card-field-value success">₹{trip.partyAmount.toLocaleString('en-IN')}</span>
@@ -329,6 +344,7 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
                         <span className="mobile-card-field-label">Payout</span>
                         <span className="mobile-card-field-value warning">₹{trip.ownerAmount.toLocaleString('en-IN')}</span>
                       </div>
+                      </>}
                       {trip.invoiceNo !== 'N/A' && (
                         <div className="mobile-card-field">
                           <span className="mobile-card-field-label">Invoice</span>
