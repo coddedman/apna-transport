@@ -233,8 +233,8 @@ model Trip {
   projectId          String
   project            Project  @relation(fields: [projectId], references: [id])
   weight             Float    // MT (Metric Tons)
-  ownerRate          Float    @default(0) // Revenue: Rate charged to the project/client
-  partyRate          Float    @default(0) // Cost: Default rate to pay vehicle owners
+  ownerRate          Float    @default(0) // Cost: rate paid to the vehicle owner (frozen at trip creation)
+  partyRate          Float    @default(0) // Revenue: rate billed to the client (frozen at trip creation)
   ownerFreightAmount Float    @default(0) // weight * ownerRate
   partyFreightAmount Float    @default(0) // weight * partyRate
 

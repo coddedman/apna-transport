@@ -103,9 +103,9 @@ export default function SettlementActions({ settlement: s }: Props) {
         <button onClick={() => setReviewOpen(true)} style={{ ...btnBase, background: 'rgba(139,92,246,0.08)', color: '#8b5cf6', borderColor: 'rgba(139,92,246,0.2)' }}>
           📋 Review
         </button>
-        <button onClick={() => setEditOpen(true)} style={{ ...btnBase, background: 'rgba(59,130,246,0.08)', color: '#3b82f6', borderColor: 'rgba(59,130,246,0.2)' }}>
+        {s.status !== 'SETTLED' && <button onClick={() => setEditOpen(true)} style={{ ...btnBase, background: 'rgba(59,130,246,0.08)', color: '#3b82f6', borderColor: 'rgba(59,130,246,0.2)' }}>
           ✏️ Edit
-        </button>
+        </button>}
         <button onClick={handleDelete} disabled={deleting} style={{ ...btnBase, background: 'rgba(239,68,68,0.08)', color: '#ef4444', borderColor: 'rgba(239,68,68,0.2)' }}>
           {deleting ? '⏳' : '🗑️'} Delete
         </button>

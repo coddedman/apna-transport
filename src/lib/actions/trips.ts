@@ -106,16 +106,15 @@ export async function updateTrip(tripId: string, formData: FormData) {
     tripDate = new Date(year, month - 1, day, hours, minutes)
   }
 
-  // Resolve rates: check rate period first, then fall back to project defaults
-  const rateDate = tripDate || new Date()
-  const { partyRate, ownerRate } = await resolveRates(projectId, rateDate, project)
-
-  const invoiceNo = formData.get('invoiceNo') as string
-  const lrNo = formData.get('lrNo') as string
-
   const existing = await prisma.trip.findFirst({ where: { id: tripId, project: { transporterId } } })
   if (!existing) throw new Error('Trip not found')
   if (existing.partyBillId) throw new Error('This trip is linked to an invoice. Release it by deleting the unpaid invoice first.')
+
+  // Resolve rates for the trip's own date (not today's), so an edit never re-rates it against the current period
+  const { partyRate, ownerRate } = await resolveRates(projectId, tripDate || existing.date, project)
+
+  const invoiceNo = formData.get('invoiceNo') as string
+  const lrNo = formData.get('lrNo') as string
 
   const trip = await prisma.trip.update({
     where: { 
