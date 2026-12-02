@@ -1,5 +1,6 @@
 import ThemeControl from '@/components/ThemeControl'
-import { auth, signOut } from '@/lib/auth'
+import { signOut } from '@/lib/auth'
+import { currentUser } from '@/lib/tenant'
 import { prisma } from '@/lib/db'
 import { redirect } from 'next/navigation'
 import OwnerChangePasswordButton from '@/components/OwnerChangePasswordButton'
@@ -14,13 +15,18 @@ export const metadata = {
 }
 
 export default async function OwnerPortalPage() {
-  const session = await auth()
-  const user = session?.user as any
+  const user = await currentUser()
 
-  // Security guard: ensure user is authenticated and has OWNER role
-  if (!session || !user || !user.id || user.role !== 'OWNER') {
-    redirect('/login')
+  // Revoked session (deleted user or changed password): sign out, since /login would bounce back here.
+  if (!user) {
+    return (
+      <form action={handleSignOut} style={{ padding: 48, textAlign: 'center' }}>
+        <p style={{ marginBottom: 16 }}>Your session has ended. Please sign in again.</p>
+        <button className="btn btn-secondary">Sign out</button>
+      </form>
+    )
   }
+  if (user.role !== 'OWNER') redirect('/login')
 
   // Get owner record with all related data
   const owner = await prisma.owner.findUnique({

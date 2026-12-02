@@ -31,6 +31,7 @@ export async function createOwner(formData: FormData) {
   if (!ownerName || !phone) {
     throw new Error('Owner name and phone are required')
   }
+  if (password && password.length < 8) throw new Error('Password must be at least 8 characters')
 
   let userId: string | undefined
 
@@ -80,6 +81,7 @@ export async function updateOwner(formData: FormData) {
   if (!ownerId || !ownerName || !phone) {
     throw new Error('Owner name and phone are required')
   }
+  if (resetPassword && resetPassword.length < 8) throw new Error('Password must be at least 8 characters')
 
   // Get existing owner
   const existing = await prisma.owner.findUnique({

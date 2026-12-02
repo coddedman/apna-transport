@@ -14,8 +14,8 @@ export default function ChangePasswordPage() {
     setError(null)
     try {
       await changePassword(formData)
-      // Force a full page reload to refresh the JWT token
-      window.location.href = '/dashboard'
+      // changePassword signs the user out; they sign in again with the new password.
+      window.location.href = '/login'
     } catch (err: any) {
       setError(err.message || 'Something went wrong')
     } finally {
@@ -65,9 +65,9 @@ export default function ChangePasswordPage() {
               name="newPassword"
               type="password"
               className="form-input"
-              placeholder="Min. 6 characters"
+              placeholder="Min. 8 characters"
               required
-              minLength={6}
+              minLength={8}
             />
           </div>
           <div className="form-group">
@@ -78,7 +78,7 @@ export default function ChangePasswordPage() {
               className="form-input"
               placeholder="Re-enter your new password"
               required
-              minLength={6}
+              minLength={8}
             />
           </div>
 

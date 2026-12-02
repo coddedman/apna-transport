@@ -1,7 +1,7 @@
 'use server'
 
 import { prisma } from '@/lib/db'
-import { auth } from '@/lib/auth'
+import { auth, signOut } from '@/lib/auth'
 import bcrypt from 'bcryptjs'
 import { TRIAL_DAYS } from '@/lib/access'
 
@@ -12,8 +12,8 @@ export async function changePassword(formData: FormData) {
   const newPassword = formData.get('newPassword') as string
   const confirmPassword = formData.get('confirmPassword') as string
 
-  if (!newPassword || newPassword.length < 6) {
-    throw new Error('Password must be at least 6 characters')
+  if (!newPassword || newPassword.length < 8) {
+    throw new Error('Password must be at least 8 characters')
   }
 
   if (newPassword !== confirmPassword) {
@@ -37,6 +37,8 @@ export async function changePassword(formData: FormData) {
     data: { defaultPassword: null }
   })
 
+  // The new password invalidates every existing session (see currentUser), including this one.
+  await signOut({ redirect: false })
   return { success: true }
 }
 

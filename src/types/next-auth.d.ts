@@ -8,6 +8,7 @@ declare module 'next-auth' {
     transporterName?: string | null
     mustChangePassword?: boolean
     ownerId?: string | null
+    pwv?: string
   }
 
   interface Session {
@@ -18,6 +19,7 @@ declare module 'next-auth' {
       transporterName?: string | null
       mustChangePassword?: boolean
       ownerId?: string | null
+    pwv?: string
     } & DefaultSession['user']
   }
 }
@@ -30,5 +32,6 @@ declare module 'next-auth/jwt' {
     transporterName?: string | null
     mustChangePassword?: boolean
     ownerId?: string | null
+    pwv?: string
   }
 }

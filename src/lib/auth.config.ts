@@ -60,6 +60,7 @@ export const authConfig = {
         token.transporterName = (user as any).transporterName
         token.mustChangePassword = (user as any).mustChangePassword
         token.ownerId = (user as any).ownerId
+        token.pwv = user.pwv
       }
       return token
     },
@@ -71,6 +72,7 @@ export const authConfig = {
         ;(session.user as any).transporterName = token.transporterName
         ;(session.user as any).mustChangePassword = token.mustChangePassword
         ;(session.user as any).ownerId = token.ownerId
+        session.user.pwv = token.pwv as string | undefined
       }
       return session
     },
