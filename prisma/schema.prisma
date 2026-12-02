@@ -113,6 +113,10 @@ model Transporter {
   // Self-signup tenants start inactive with a trial; existing/onboarded tenants are active.
   active           Boolean   @default(true)
   trialEndsAt      DateTime?
+  billingCycle     String    @default("FORTNIGHTLY") // FORTNIGHTLY | MONTHLY — when invoices auto-draft
+  paymentTermsDays Int       @default(30)
+  invoicePrefix    String    @default("INV")
+  nextInvoiceNo    Int       @default(1)
   users            User[]
   projects         Project[]
   owners           Owner[]
@@ -385,6 +389,7 @@ model DailyLumpsum {
 
 model PartyBill {
   tripLinked      Boolean     @default(false)
+  draft           Boolean     @default(false) // auto-drafted, not yet issued: holds its trips, excluded from receivables
   trips           Trip[]
   id              String      @id @default(cuid())
   billNo          String      // Your invoice/bill number

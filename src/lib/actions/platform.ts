@@ -92,6 +92,7 @@ export async function getTenantMetrics(): Promise<Record<string, TenantMetrics>>
     prisma.owner.findMany({ select: { transporterId: true, _count: { select: { vehicles: true } } } }),
     prisma.partyBill.groupBy({
       by: ['transporterId'],
+      where: { draft: false },
       _sum: { billAmount: true, receivedAmount: true },
     }),
   ])

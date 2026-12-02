@@ -8,6 +8,8 @@ import { incentiveTotal, totalPayableFor, outstandingFor, statusFor, money, vali
 import { eligibleTrips } from '@/lib/finance/eligibleTrips'
 import { summarizeTrips, validateTripSelection } from '@/lib/finance/tripBilling'
 import { financeTransaction } from '@/lib/finance/transaction'
+import { draftInvoices } from '@/lib/finance/draftInvoices'
+import { addDays, invoiceNumber, istToday } from '@/lib/finance/billingCycle'
 
 async function getTransporterId() {
   return (await requireTenant()).transporterId
@@ -139,6 +141,7 @@ export async function addBillPayment(data: {
       where: { id: data.billId, transporterId: tid },
     })
     if (!bill) throw new Error('Bill not found')
+    if (bill.draft) throw new Error('Issue this draft invoice before recording payments against it')
     validateAmount(data.amount, 'Amount')
     if (money(data.amount) <= 0) throw new Error('Amount must be at least ₹0.01')
     validDate(data.date, 'Payment date')
@@ -194,7 +197,8 @@ export async function addBulkPartyPayment(data: {
     if (data.projectId && !await tx.project.findFirst({ where: { id: data.projectId, transporterId: tid }, select: { id: true } })) throw new Error('Project not found')
 
     const where: any = {
-      transporterId: tid
+      transporterId: tid,
+      draft: false,
     }
     if (data.projectId) {
       where.projectId = data.projectId
@@ -300,7 +304,7 @@ export interface ReceivableFilters {
 export async function getPartyBills(filters: ReceivableFilters = {}) {
   const tid = await getTransporterId()
 
-  const where: any = { transporterId: tid }
+  const where: any = { transporterId: tid, draft: false }
   if (filters.projectId) where.projectId = filters.projectId
 
   const bills = await prisma.partyBill.findMany({
@@ -332,7 +336,7 @@ export async function getReceivableSummary() {
   const tid = await getTransporterId()
 
   const bills = await prisma.partyBill.findMany({
-    where: { transporterId: tid },
+    where: { transporterId: tid, draft: false },
     select: { billAmount: true, incentive: true, totalWeight: true, receivedAmount: true, dueDate: true, status: true },
   })
 
@@ -360,7 +364,7 @@ export async function getProjectWisePending() {
   const tid = await getTransporterId()
 
   const bills = await prisma.partyBill.findMany({
-    where: { transporterId: tid },
+    where: { transporterId: tid, draft: false },
     include: { project: { select: { id: true, projectName: true } } },
   })
 
@@ -476,4 +480,62 @@ export async function getReceivableFormData() {
     select: { id: true, projectName: true, partyRate: true },
     orderBy: { projectName: 'asc' },
   })
+}
+
+// ========================
+// Auto-drafted invoices
+// ========================
+
+export async function getDraftInvoices() {
+  const tid = await getTransporterId()
+  return prisma.partyBill.findMany({
+    where: { transporterId: tid, draft: true },
+    select: { id: true, periodStart: true, periodEnd: true, totalTrips: true, totalWeight: true, billAmount: true, project: { select: { projectName: true } } },
+    orderBy: [{ periodStart: 'desc' }, { createdAt: 'asc' }],
+  })
+}
+
+// Same job the daily cron runs, on demand.
+export async function draftInvoicesNow() {
+  const tid = await getTransporterId()
+  const result = await draftInvoices(tid)
+  revalidateDashboard()
+  return result
+}
+
+// Issue a draft: give it the next invoice number, today's submission date and a due date from the tenant's terms.
+export async function issueDraftInvoice(billId: string) {
+  const tid = await getTransporterId()
+  await financeTransaction(async tx => {
+    const bill = await tx.partyBill.findFirst({ where: { id: billId, transporterId: tid, draft: true } })
+    if (!bill) throw new Error('Draft invoice not found')
+    if (bill.billAmount <= 0) throw new Error('This draft has no freight amount. Check the trip rates before issuing it.')
+    const tenant = await tx.transporter.findUniqueOrThrow({ where: { id: tid }, select: { invoicePrefix: true, nextInvoiceNo: true, paymentTermsDays: true } })
+    let n = tenant.nextInvoiceNo
+    let billNo = invoiceNumber(tenant.invoicePrefix, n++)
+    while (await tx.partyBill.findFirst({ where: { transporterId: tid, billNo }, select: { id: true } })) billNo = invoiceNumber(tenant.invoicePrefix, n++)
+    const today = istToday()
+    await tx.transporter.update({ where: { id: tid }, data: { nextInvoiceNo: n } })
+    await tx.partyBill.update({ where: { id: billId }, data: { draft: false, billNo, submittedAt: new Date(today), dueDate: addDays(today, tenant.paymentTermsDays) } })
+  })
+  revalidateDashboard()
+}
+
+export async function getBillingSettings() {
+  const tid = await getTransporterId()
+  return prisma.transporter.findUniqueOrThrow({ where: { id: tid }, select: { billingCycle: true, paymentTermsDays: true, invoicePrefix: true, nextInvoiceNo: true } })
+}
+
+export async function updateBillingSettings(formData: FormData) {
+  const tid = await getTransporterId()
+  const billingCycle = formData.get('billingCycle') as string
+  const paymentTermsDays = Number(formData.get('paymentTermsDays'))
+  const invoicePrefix = ((formData.get('invoicePrefix') as string) || '').trim()
+  const nextInvoiceNo = Number(formData.get('nextInvoiceNo'))
+  if (!['FORTNIGHTLY', 'MONTHLY'].includes(billingCycle)) throw new Error('Choose a billing cycle')
+  if (!Number.isInteger(paymentTermsDays) || paymentTermsDays < 0 || paymentTermsDays > 365) throw new Error('Payment terms must be 0–365 days')
+  if (!/^[A-Za-z0-9/-]{1,16}$/.test(invoicePrefix)) throw new Error('Invoice prefix: up to 16 letters, digits, / or -')
+  if (!Number.isInteger(nextInvoiceNo) || nextInvoiceNo < 1) throw new Error('Next invoice number must be a positive whole number')
+  await prisma.transporter.update({ where: { id: tid }, data: { billingCycle, paymentTermsDays, invoicePrefix, nextInvoiceNo } })
+  revalidateDashboard()
 }

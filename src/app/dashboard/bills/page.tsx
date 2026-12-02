@@ -1,7 +1,8 @@
 import { auth } from '@/lib/auth'
 import PageHeader from '@/components/PageHeader'
 import BillTracker from '@/components/receivables/BillTracker'
-import { getPartyBills, getReceivableSummary, getProjectWisePending, getReceivableFormData, getOverallPartyPayments, getUnbilledWork } from '@/lib/actions/receivables'
+import DraftInvoices from '@/components/receivables/DraftInvoices'
+import { getPartyBills, getReceivableSummary, getProjectWisePending, getReceivableFormData, getOverallPartyPayments, getUnbilledWork, getDraftInvoices, getBillingSettings } from '@/lib/actions/receivables'
 
 export const metadata = {
   title: 'Bill Tracker — Apna Transport',
@@ -13,13 +14,15 @@ export default async function BillsPage() {
   const transporterId = (session?.user as any)?.transporterId
   if (!transporterId) return <div>Unauthorized</div>
 
-  const [bills, summary, projectWise, projects, overallPayments, unbilledWork] = await Promise.all([
+  const [bills, summary, projectWise, projects, overallPayments, unbilledWork, drafts, billingSettings] = await Promise.all([
     getPartyBills(),
     getReceivableSummary(),
     getProjectWisePending(),
     getReceivableFormData(),
     getOverallPartyPayments(),
     getUnbilledWork(),
+    getDraftInvoices(),
+    getBillingSettings(),
   ])
 
   return (
@@ -29,6 +32,7 @@ export default async function BillsPage() {
         subtitle="Track submitted bills, record payments, and monitor receivables"
       />
       <div className="page-body">
+        <DraftInvoices drafts={drafts} settings={billingSettings} />
         <BillTracker
           bills={bills as any}
           summary={summary}
