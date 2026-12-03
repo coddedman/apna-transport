@@ -1,14 +1,12 @@
 'use server'
 
 import { prisma } from '@/lib/db'
-import { auth } from '@/lib/auth'
+import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
 import bcrypt from 'bcryptjs'
 
 export async function getOwners() {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) return []
+  const { transporterId } = await requireTenant()
 
   return await prisma.owner.findMany({
     where: { transporterId },
@@ -23,18 +21,17 @@ export async function getOwners() {
 }
 
 export async function createOwner(formData: FormData) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const ownerName = (formData.get('ownerName') as string)?.trim()
   const phone = (formData.get('phone') as string)?.trim()
-  const email = (formData.get('email') as string)?.trim()
+  const email = (formData.get('email') as string)?.trim().toLowerCase()
   const password = (formData.get('password') as string)?.trim()
 
   if (!ownerName || !phone) {
     throw new Error('Owner name and phone are required')
   }
+  if (password && password.length < 8) throw new Error('Password must be at least 8 characters')
 
   let userId: string | undefined
 
@@ -73,19 +70,18 @@ export async function createOwner(formData: FormData) {
 }
 
 export async function updateOwner(formData: FormData) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const ownerId = formData.get('ownerId') as string
   const ownerName = formData.get('ownerName') as string
   const phone = formData.get('phone') as string
-  const email = formData.get('email') as string
+  const email = (formData.get('email') as string)?.trim().toLowerCase()
   const resetPassword = formData.get('resetPassword') as string
 
   if (!ownerId || !ownerName || !phone) {
     throw new Error('Owner name and phone are required')
   }
+  if (resetPassword && resetPassword.length < 8) throw new Error('Password must be at least 8 characters')
 
   // Get existing owner
   const existing = await prisma.owner.findUnique({
@@ -168,9 +164,7 @@ export async function updateOwner(formData: FormData) {
 }
 
 export async function deleteOwner(ownerId: string) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const owner = await prisma.owner.findUnique({
     where: { id: ownerId },

@@ -1,7 +1,7 @@
 'use server'
 
 import { prisma } from '@/lib/db'
-import { auth } from '@/lib/auth'
+import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
 
 // Helper: find the applicable rate for a project on a given date
@@ -23,9 +23,7 @@ async function resolveRates(projectId: string, tripDate: Date, project: { partyR
 }
 
 export async function createTrip(formData: FormData) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId || session?.user?.role === 'OWNER') throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant('FIELD_MANAGER')
 
   const vehicleId = formData.get('vehicleId') as string
   const projectId = formData.get('projectId') as string
@@ -78,9 +76,7 @@ export async function createTrip(formData: FormData) {
 }
 
 export async function updateTrip(tripId: string, formData: FormData) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId || session?.user?.role === 'OWNER') throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant('FIELD_MANAGER')
 
   const vehicleId = formData.get('vehicleId') as string
   const projectId = formData.get('projectId') as string
@@ -142,9 +138,7 @@ export async function updateTrip(tripId: string, formData: FormData) {
 }
 
 export async function deleteTrip(tripId: string) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId || session?.user?.role === 'OWNER') throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant('FIELD_MANAGER')
 
   // Verify trip belongs to this transporter
   const trip = await prisma.trip.findFirst({

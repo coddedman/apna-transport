@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   output: 'standalone',
+  async redirects() {
+    return [{ source: '/signup', destination: '/register', permanent: false }]
+  },
 };
 
 export default nextConfig;

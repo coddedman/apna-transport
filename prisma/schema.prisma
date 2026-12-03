@@ -110,7 +110,15 @@ model Transporter {
   id           String    @id @default(cuid())
   name         String
   registration String?   // GST/Business ID
+  // Self-signup tenants start inactive with a trial; existing/onboarded tenants are active.
+  active           Boolean   @default(true)
+  trialEndsAt      DateTime?
+  billingCycle     String    @default("FORTNIGHTLY") // FORTNIGHTLY | MONTHLY — when invoices auto-draft
+  paymentTermsDays Int       @default(30)
+  invoicePrefix    String    @default("INV")
+  nextInvoiceNo    Int       @default(1)
   users            User[]
+  expenseDrafts    ExpenseDraft[]
   projects         Project[]
   owners           Owner[]
   partners         BusinessPartner[]
@@ -166,6 +174,7 @@ model User {
   password           String
   role               Role         @default(ORG_ADMIN)
   mustChangePassword Boolean      @default(false)
+  phone              String?      @unique // digits with country code, e.g. 919876543210 — identifies WhatsApp senders
   transporterId      String?
   transporter        Transporter? @relation(fields: [transporterId], references: [id])
   owner              Owner?
@@ -382,6 +391,7 @@ model DailyLumpsum {
 
 model PartyBill {
   tripLinked      Boolean     @default(false)
+  draft           Boolean     @default(false) // auto-drafted, not yet issued: holds its trips, excluded from receivables
   trips           Trip[]
   id              String      @id @default(cuid())
   billNo          String      // Your invoice/bill number
@@ -422,4 +432,25 @@ model BillPayment {
 
   @@index([billId])
   @@index([date])
+}
+
+// ========================
+// AI expense capture (WhatsApp)
+// ========================
+
+model ExpenseDraft {
+  id            String      @id @default(cuid())
+  transporterId String
+  transporter   Transporter @relation(fields: [transporterId], references: [id])
+  userId        String?
+  fromPhone     String
+  messageId     String      @unique // WhatsApp message id — webhook retries must not duplicate drafts
+  text          String?     // message text or image caption
+  items         Json        // [{ vehicleId, plateNo, type, amount, date, remarks }]
+  note          String?     // what the AI could not resolve
+  status        String      @default("PENDING") // PENDING | APPROVED | REJECTED
+  createdAt     DateTime    @default(now())
+  reviewedAt    DateTime?
+
+  @@index([transporterId, status])
 }

@@ -1,6 +1,6 @@
 'use server'
 
-import { auth } from '@/lib/auth'
+import { requireTenant } from '@/lib/tenant'
 import { prisma } from '@/lib/db'
 
 export interface AnalyticsFilters {
@@ -154,11 +154,7 @@ function getDateRange(filters: AnalyticsFilters): { startDate?: Date; endDate: D
 }
 
 export async function fetchAnalytics(filters: AnalyticsFilters): Promise<AnalyticsData> {
-  const session = await auth()
-  const user = session?.user as any
-  const transporterId = user?.transporterId
-
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const { startDate, endDate } = getDateRange(filters)
   const dateFilter = startDate ? { date: { gte: startDate, lte: endDate } } : {}

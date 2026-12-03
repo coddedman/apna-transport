@@ -1,13 +1,11 @@
 'use server'
 
 import { prisma } from '@/lib/db'
-import { auth } from '@/lib/auth'
+import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
 
 export async function getProjects() {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) return []
+  const { transporterId } = await requireTenant('FIELD_MANAGER')
 
   return await prisma.project.findMany({
     where: { transporterId },
@@ -21,9 +19,7 @@ export async function getProjects() {
 }
 
 export async function createProject(formData: FormData) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const projectName = formData.get('projectName') as string
   const location = formData.get('location') as string
@@ -47,9 +43,7 @@ export async function createProject(formData: FormData) {
 }
 
 export async function updateProject(projectId: string, formData: FormData) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const projectName = formData.get('projectName') as string
   const location = formData.get('location') as string
@@ -76,9 +70,7 @@ export async function updateProject(projectId: string, formData: FormData) {
 }
 
 export async function deleteProject(projectId: string) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const project = await prisma.project.findFirst({
     where: { id: projectId, transporterId },

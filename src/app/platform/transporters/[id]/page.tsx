@@ -1,5 +1,6 @@
 import PageHeader from '@/components/PageHeader'
-import { getTransporterDetails, getTenantMetrics } from '@/lib/actions/platform'
+import { getTransporterDetails, getTenantMetrics, setTransporterActive } from '@/lib/actions/platform'
+import { tenantBlocked } from '@/lib/access'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 
@@ -26,7 +27,15 @@ export default async function TransporterDetailPage({
 
   return (
     <>
-      <PageHeader title={transporter.name} subtitle={transporter.registration || "Transporter workspace"}><Link href="/platform/transporters" className="btn btn-secondary">← Back</Link></PageHeader>
+      <PageHeader title={transporter.name} subtitle={transporter.registration || "Transporter workspace"}>
+        <span className="text-[12px] text-[var(--color-text-muted)]">
+          {transporter.active ? 'Active' : tenantBlocked(transporter) ? (transporter.trialEndsAt ? 'Trial ended' : 'Suspended') : `Trial until ${transporter.trialEndsAt!.toLocaleDateString('en-IN')}`}
+        </span>
+        <form action={setTransporterActive.bind(null, id, !transporter.active)}>
+          <button className={`btn ${transporter.active ? 'btn-secondary' : 'btn-primary'}`}>{transporter.active ? 'Suspend' : 'Activate'}</button>
+        </form>
+        <Link href="/platform/transporters" className="btn btn-secondary">← Back</Link>
+      </PageHeader>
 
       <div className="page-body">
         {/* Business Metrics */}

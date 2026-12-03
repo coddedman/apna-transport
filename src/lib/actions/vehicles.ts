@@ -1,13 +1,11 @@
 'use server'
 
 import { prisma } from '@/lib/db'
-import { auth } from '@/lib/auth'
+import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
 
 export async function getVehicles() {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) return []
+  const { transporterId } = await requireTenant('FIELD_MANAGER')
 
   return await prisma.vehicle.findMany({
     where: {
@@ -32,9 +30,7 @@ export async function getVehicles() {
 }
 
 export async function createVehicle(formData: FormData) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const plateNo = formData.get('plateNo') as string
   const ownerId = formData.get('ownerId') as string
@@ -68,9 +64,7 @@ export async function createVehicle(formData: FormData) {
 }
 
 export async function updateVehicle(vehicleId: string, formData: FormData) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const ownerId = formData.get('ownerId') as string
   const projectId = formData.get('projectId') as string
@@ -93,9 +87,7 @@ export async function updateVehicle(vehicleId: string, formData: FormData) {
 }
 
 export async function deleteVehicle(vehicleId: string) {
-  const session = await auth()
-  const transporterId = (session?.user as any)?.transporterId
-  if (!transporterId) throw new Error('Unauthorized')
+  const { transporterId } = await requireTenant()
 
   const vehicle = await prisma.vehicle.findFirst({
     where: { id: vehicleId, owner: { transporterId } },

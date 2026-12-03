@@ -1,14 +1,16 @@
 'use server'
 
 import { prisma } from '@/lib/db'
-import { auth } from '@/lib/auth'
+import { currentUser } from '@/lib/tenant'
 import bcrypt from 'bcryptjs'
+import { revalidatePath } from 'next/cache'
+
+async function requireSuperAdmin() {
+  if ((await currentUser())?.role !== 'SUPER_ADMIN') throw new Error('Unauthorized: Super Admin access required')
+}
 
 export async function getTransporters() {
-  const session = await auth()
-  if ((session?.user as any)?.role !== 'SUPER_ADMIN') {
-    throw new Error('Unauthorized: Super Admin access required')
-  }
+  await requireSuperAdmin()
 
   return await prisma.transporter.findMany({
     include: {
@@ -25,10 +27,7 @@ export async function getTransporters() {
 }
 
 export async function getTransporterDetails(id: string) {
-  const session = await auth()
-  if ((session?.user as any)?.role !== 'SUPER_ADMIN') {
-    throw new Error('Unauthorized: Super Admin access required')
-  }
+  await requireSuperAdmin()
 
   return await prisma.transporter.findUnique({
     where: { id },
@@ -80,10 +79,7 @@ const EMPTY_METRICS: TenantMetrics = {
  * through a relation, so we map them up in memory rather than N queries per tenant.
  */
 export async function getTenantMetrics(): Promise<Record<string, TenantMetrics>> {
-  const session = await auth()
-  if ((session?.user as any)?.role !== 'SUPER_ADMIN') {
-    throw new Error('Unauthorized: Super Admin access required')
-  }
+  await requireSuperAdmin()
 
   const [projects, tripsByProject, owners, billsByTenant] = await Promise.all([
     prisma.project.findMany({ select: { id: true, transporterId: true } }),
@@ -96,6 +92,7 @@ export async function getTenantMetrics(): Promise<Record<string, TenantMetrics>>
     prisma.owner.findMany({ select: { transporterId: true, _count: { select: { vehicles: true } } } }),
     prisma.partyBill.groupBy({
       by: ['transporterId'],
+      where: { draft: false },
       _sum: { billAmount: true, receivedAmount: true },
     }),
   ])
@@ -129,10 +126,7 @@ export async function getTenantMetrics(): Promise<Record<string, TenantMetrics>>
 }
 
 export async function getPlatformStats() {
-  const session = await auth()
-  if ((session?.user as any)?.role !== 'SUPER_ADMIN') {
-    throw new Error('Unauthorized: Super Admin access required')
-  }
+  await requireSuperAdmin()
 
   const [transporterCount, userCount, projectCount, vehicleCount] =
     await Promise.all([
@@ -146,14 +140,11 @@ export async function getPlatformStats() {
 }
 
 export async function onboardTransporter(formData: FormData) {
-  const session = await auth()
-  if ((session?.user as any)?.role !== 'SUPER_ADMIN') {
-    throw new Error('Unauthorized: Super Admin access required')
-  }
+  await requireSuperAdmin()
 
   const name = formData.get('name') as string
   const registration = formData.get('registration') as string
-  const adminEmail = formData.get('adminEmail') as string
+  const adminEmail = (formData.get('adminEmail') as string)?.trim().toLowerCase()
   const adminPassword = formData.get('adminPassword') as string
 
   if (!name || !adminEmail || !adminPassword) {
@@ -195,4 +186,13 @@ export async function onboardTransporter(formData: FormData) {
     transporterName: result.transporter.name,
     adminEmail: result.user.email,
   }
+}
+
+// Activate a self-signup tenant after its trial (or suspend one). Active tenants are never blocked.
+export async function setTransporterActive(id: string, active: boolean) {
+  await requireSuperAdmin()
+  // Suspending clears the trial so the tenant is blocked immediately.
+  await prisma.transporter.update({ where: { id }, data: active ? { active: true } : { active: false, trialEndsAt: null } })
+  revalidatePath('/platform/transporters')
+  revalidatePath(`/platform/transporters/${id}`)
 }

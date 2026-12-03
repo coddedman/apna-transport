@@ -16,10 +16,8 @@ export default function OwnerChangePasswordButton() {
     try {
       await changePassword(formData)
       setSuccess(true)
-      setTimeout(() => {
-        setIsOpen(false)
-        setSuccess(false)
-      }, 1500)
+      // changePassword signs the user out; they sign in again with the new password.
+      setTimeout(() => { window.location.href = '/login' }, 1500)
     } catch (err: any) {
       setError(err.message || 'Something went wrong')
     } finally {
@@ -44,6 +42,7 @@ export default function OwnerChangePasswordButton() {
             <p style={{ color: 'var(--color-success)', fontWeight: 700, fontSize: '16px' }}>
               Password updated successfully!
             </p>
+            <p style={{ fontSize: '13px' }}>Please sign in again with your new password.</p>
           </div>
         ) : (
           <form action={handleSubmit}>
@@ -53,9 +52,9 @@ export default function OwnerChangePasswordButton() {
                 name="newPassword"
                 type="password"
                 className="form-input"
-                placeholder="Min. 6 characters"
+                placeholder="Min. 8 characters"
                 required
-                minLength={6}
+                minLength={8}
               />
             </div>
             <div className="form-group">
@@ -66,7 +65,7 @@ export default function OwnerChangePasswordButton() {
                 className="form-input"
                 placeholder="Re-enter your new password"
                 required
-                minLength={6}
+                minLength={8}
               />
             </div>
 

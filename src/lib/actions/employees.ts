@@ -1,15 +1,12 @@
 'use server'
 
 import { prisma } from '@/lib/db'
-import { auth } from '@/lib/auth'
+import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
 import { Designation, CostBucket } from '@prisma/client'
 
 async function getTransporterId() {
-  const session = await auth()
-  const tid = (session?.user as { transporterId?: string } | undefined)?.transporterId
-  if (!tid) throw new Error('Unauthorized')
-  return tid
+  return (await requireTenant()).transporterId
 }
 
 // Display labels live in the component — a 'use server' module may only export async functions.

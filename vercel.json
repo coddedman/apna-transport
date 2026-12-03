@@ -1,4 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "node scripts/prepare-vercel-database.cjs && npm run build"
+  "buildCommand": "node scripts/prepare-vercel-database.cjs && npm run build",
+  "crons": [{ "path": "/api/cron/draft-invoices", "schedule": "30 0 * * *" }]
 }

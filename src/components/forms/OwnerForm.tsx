@@ -117,7 +117,7 @@ export default function OwnerForm({ onSuccess }: { onSuccess: () => void }) {
             value={generatedPassword}
             onChange={(e) => setGeneratedPassword(e.target.value)}
             required
-            minLength={6}
+            minLength={8}
           />
           <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '4px' }}>
             Share this password with the owner. They'll be asked to change it on first login.

@@ -158,7 +158,7 @@ export default function EditOwnerForm({ owner, onSuccess }: EditOwnerFormProps) 
               type="text" 
               className="form-input" 
               placeholder="Enter new default password"
-              minLength={6}
+              minLength={8}
               required={!owner.user}
             />
             <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '4px' }}>

@@ -2,7 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useSession } from 'next-auth/react'
 import { useSidebar } from '@/lib/context/SidebarContext'
+import { canVisit } from '@/lib/access'
 
 const navItems = [
   { href: '/dashboard', icon: '📊', label: 'Home' },
@@ -15,11 +17,12 @@ const navItems = [
 export default function MobileBottomNav() {
   const pathname = usePathname()
   const { toggle } = useSidebar()
+  const role = useSession().data?.user?.role
 
   return (
     <nav className="mobile-bottom-nav" id="mobile-bottom-nav">
       <div className="mobile-bottom-nav-inner">
-        {navItems.map((item) => (
+        {navItems.filter(item => canVisit(role, item.href)).map((item) => (
           <Link
             key={item.href}
             href={item.href}
