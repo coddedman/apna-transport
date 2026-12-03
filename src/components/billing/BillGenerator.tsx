@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { generateBill, setVehicleRateOverride, setOwnerRateOverride, BillSummary } from '@/lib/actions/billing'
 import toast from 'react-hot-toast'
 import BillOutput from './BillOutput'
+import { errorMessage } from '@/lib/user-error'
 
 interface Owner { id: string; ownerName: string; ownerRateOverride: number | null; vehicles: { id: string; plateNo: string; ownerRateOverride: number | null; project: { ownerRate: number } | null }[] }
 interface Vehicle { id: string; plateNo: string; ownerRateOverride: number | null; owner: { id: string; ownerName: string; ownerRateOverride: number | null }; project: { ownerRate: number; partyRate: number } | null }
@@ -61,13 +62,13 @@ export default function BillGenerator({ vehicles, owners, projectDefaultOwnerRat
   async function saveOwnerRate(id: string) {
     setSaving(p => ({ ...p, [id]: true }))
     try { await setOwnerRateOverride(id, ownerRates[id] === '' ? null : parseFloat(ownerRates[id])); toast.success('Saved') }
-    catch (e: any) { toast.error(e.message) } finally { setSaving(p => ({ ...p, [id]: false })) }
+    catch (e: any) { toast.error(errorMessage(e)) } finally { setSaving(p => ({ ...p, [id]: false })) }
   }
 
   async function saveVehicleRate(id: string) {
     setSaving(p => ({ ...p, ['v' + id]: true }))
     try { await setVehicleRateOverride(id, vehicleRates[id] === '' ? null : parseFloat(vehicleRates[id])); toast.success('Saved') }
-    catch (e: any) { toast.error(e.message) } finally { setSaving(p => ({ ...p, ['v' + id]: false })) }
+    catch (e: any) { toast.error(errorMessage(e)) } finally { setSaving(p => ({ ...p, ['v' + id]: false })) }
   }
 
   function handleGenerate() {
@@ -89,7 +90,7 @@ export default function BillGenerator({ vehicles, owners, projectDefaultOwnerRat
         )
         setBill(result)
         toast.success(`Bill generated — ${result.vehicles.length} vehicles`)
-      } catch (e: any) { toast.error(e.message) }
+      } catch (e: any) { toast.error(errorMessage(e)) }
     })
   }
 

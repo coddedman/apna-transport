@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { getExpenseTally, type ExpenseTallyResult, type VehicleExpenseTally } from '@/lib/actions/expenseTally'
+import { errorMessage } from '@/lib/user-error'
 
 const fmt = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
 
@@ -232,7 +233,7 @@ export default function ExpenseTallyView({ vehicles, projects }: Props) {
         const data = await getExpenseTally(start, end)
         setResult(data)
       } catch (err: any) {
-        alert(err.message)
+        alert(errorMessage(err))
       }
     })
   }

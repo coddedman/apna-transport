@@ -4,6 +4,7 @@ import { updateOwner } from '@/lib/actions/owners'
 import { useState } from 'react'
 import { useLoading } from '@/lib/context/LoadingContext'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 interface EditOwnerFormProps {
   owner: {
@@ -37,8 +38,8 @@ export default function EditOwnerForm({ owner, onSuccess }: EditOwnerFormProps) 
           return 'Owner updated successfully!'
         },
         error: (err) => {
-          setError(err.message || 'Something went wrong')
-          return err.message || 'Failed to update owner'
+          setError(errorMessage(err, 'Something went wrong'))
+          return errorMessage(err, 'Failed to update owner')
         }
       }
     ).finally(() => {

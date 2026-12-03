@@ -4,6 +4,7 @@ import { createTrip } from '@/lib/actions/trips'
 import { useState } from 'react'
 import { useLoading } from '@/lib/context/LoadingContext'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 interface TripFormProps {
   vehicles: { id: string, plateNo: string }[]
@@ -31,8 +32,8 @@ export default function TripForm({ vehicles, projects, onSuccess }: TripFormProp
           return 'Trip logged successfully!'
         },
         error: (err) => {
-          setError(err.message || 'Something went wrong')
-          return err.message || 'Failed to log trip'
+          setError(errorMessage(err, 'Something went wrong'))
+          return errorMessage(err, 'Failed to log trip')
         }
       }
     ).finally(() => {

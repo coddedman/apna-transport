@@ -4,6 +4,7 @@ import { updateVehicle } from '@/lib/actions/vehicles'
 import { useState } from 'react'
 import Modal from './Modal'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 interface EditVehicleButtonProps {
   vehicle: { id: string; plateNo: string; ownerId: string; projectId: string | null }
@@ -25,7 +26,7 @@ export default function EditVehicleButton({ vehicle, owners, projects }: EditVeh
           setIsOpen(false)
           return 'Vehicle updated!'
         },
-        error: (err) => err.message || 'Failed to update',
+        error: (err) => errorMessage(err, 'Failed to update'),
       }
     ).finally(() => setLoading(false))
   }

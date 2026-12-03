@@ -4,6 +4,7 @@ import { createProject } from '@/lib/actions/projects'
 import { useState } from 'react'
 import { useLoading } from '@/lib/context/LoadingContext'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 export default function ProjectForm({ onSuccess }: { onSuccess: () => void }) {
   const [loading, setLoading] = useState(false)
@@ -24,8 +25,8 @@ export default function ProjectForm({ onSuccess }: { onSuccess: () => void }) {
           return 'Project created successfully!'
         },
         error: (err) => {
-          setError(err.message || 'Something went wrong')
-          return err.message || 'Failed to create project'
+          setError(errorMessage(err, 'Something went wrong'))
+          return errorMessage(err, 'Failed to create project')
         }
       }
     ).finally(() => {

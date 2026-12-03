@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { getRatePeriods, createRatePeriod, updateRatePeriod, deleteRatePeriod, generateFortnightlyPeriods } from '@/lib/actions/ratePeriods'
+import { errorMessage } from '@/lib/user-error'
 
 interface RatePeriod {
   id: string
@@ -48,7 +49,7 @@ export default function RatePeriodManager({ projectId, projectName, defaultParty
         })) as any)
         setLoaded(true)
       } catch (err: any) {
-        alert(err.message)
+        alert(errorMessage(err))
       }
     })
   }
@@ -66,7 +67,7 @@ export default function RatePeriodManager({ projectId, projectName, defaultParty
         alert(`Created ${result.created} rate period(s) out of ${result.total} slots`)
         loadPeriods()
       } catch (err: any) {
-        alert(err.message)
+        alert(errorMessage(err))
       }
     })
   }
@@ -88,7 +89,7 @@ export default function RatePeriodManager({ projectId, projectName, defaultParty
         setNewStart(''); setNewEnd('')
         loadPeriods()
       } catch (err: any) {
-        alert(err.message)
+        alert(errorMessage(err))
       }
     })
   }
@@ -106,7 +107,7 @@ export default function RatePeriodManager({ projectId, projectName, defaultParty
         setEditingId(null)
         loadPeriods()
       } catch (err: any) {
-        alert(err.message)
+        alert(errorMessage(err))
       }
     })
   }
@@ -118,7 +119,7 @@ export default function RatePeriodManager({ projectId, projectName, defaultParty
         await deleteRatePeriod(id)
         loadPeriods()
       } catch (err: any) {
-        alert(err.message)
+        alert(errorMessage(err))
       }
     })
   }

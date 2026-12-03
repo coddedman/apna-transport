@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Modal from './Modal'
 import { changePassword } from '@/lib/actions/auth'
+import { errorMessage } from '@/lib/user-error'
 
 export default function OwnerChangePasswordButton() {
   const [isOpen, setIsOpen] = useState(false)
@@ -19,7 +20,7 @@ export default function OwnerChangePasswordButton() {
       // changePassword signs the user out; they sign in again with the new password.
       setTimeout(() => { window.location.href = '/login' }, 1500)
     } catch (err: any) {
-      setError(err.message || 'Something went wrong')
+      setError(errorMessage(err, 'Something went wrong'))
     } finally {
       setLoading(false)
     }

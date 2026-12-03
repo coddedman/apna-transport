@@ -3,6 +3,7 @@
 import { prisma } from '@/lib/db'
 import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
+import { UserError } from '@/lib/user-error'
 
 async function getTransporterId() {
   return (await requireTenant()).transporterId
@@ -21,7 +22,7 @@ export async function addDailyLumpsum(data: {
   remarks?: string
 }) {
   const tid = await getTransporterId()
-  if (data.amount <= 0) throw new Error('Amount must be positive')
+  if (data.amount <= 0) throw new UserError('Amount must be positive')
 
   const dateObj = new Date(data.date + 'T00:00:00')
 
@@ -56,7 +57,7 @@ export async function addDailyLumpsum(data: {
 export async function updateDailyLumpsum(id: string, amount: number, remarks?: string) {
   const tid = await getTransporterId()
   const entry = await prisma.dailyLumpsum.findFirst({ where: { id, transporterId: tid } })
-  if (!entry) throw new Error('Entry not found')
+  if (!entry) throw new UserError('Entry not found')
 
   await prisma.dailyLumpsum.update({
     where: { id },
@@ -68,7 +69,7 @@ export async function updateDailyLumpsum(id: string, amount: number, remarks?: s
 export async function deleteDailyLumpsum(id: string) {
   const tid = await getTransporterId()
   const entry = await prisma.dailyLumpsum.findFirst({ where: { id, transporterId: tid } })
-  if (!entry) throw new Error('Entry not found')
+  if (!entry) throw new UserError('Entry not found')
 
   await prisma.dailyLumpsum.delete({ where: { id } })
   revalidateDashboard()

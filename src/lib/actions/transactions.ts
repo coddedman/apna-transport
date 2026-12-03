@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db'
 import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
 import { TransactionType, TransactionStatus } from '@prisma/client'
+import { UserError } from '@/lib/user-error'
 
 async function getTransporterId() {
   return (await requireTenant()).transporterId
@@ -25,8 +26,8 @@ export async function createTransaction(data: {
 }) {
   const tid = await getTransporterId()
 
-  if (!data.amount || data.amount <= 0) throw new Error('Amount must be positive')
-  if (!data.type) throw new Error('Transaction type is required')
+  if (!data.amount || data.amount <= 0) throw new UserError('Amount must be positive')
+  if (!data.type) throw new UserError('Transaction type is required')
 
   const transaction = await prisma.transaction.create({
     data: {
@@ -91,7 +92,7 @@ export async function updateTransactionStatus(id: string, status: TransactionSta
   const tid = await getTransporterId()
 
   const txn = await prisma.transaction.findFirst({ where: { id, transporterId: tid } })
-  if (!txn) throw new Error('Transaction not found')
+  if (!txn) throw new UserError('Transaction not found')
 
   await prisma.transaction.update({
     where: { id },
@@ -105,7 +106,7 @@ export async function deleteTransaction(id: string) {
   const tid = await getTransporterId()
 
   const txn = await prisma.transaction.findFirst({ where: { id, transporterId: tid } })
-  if (!txn) throw new Error('Transaction not found')
+  if (!txn) throw new UserError('Transaction not found')
 
   await prisma.transaction.delete({ where: { id } })
   revalidateDashboard()

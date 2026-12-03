@@ -10,6 +10,7 @@ import { summarizeTrips, validateTripSelection } from '@/lib/finance/tripBilling
 import { financeTransaction } from '@/lib/finance/transaction'
 import { draftInvoices } from '@/lib/finance/draftInvoices'
 import { addDays, invoiceNumber, istToday } from '@/lib/finance/billingCycle'
+import { UserError } from '@/lib/user-error'
 
 async function getTransporterId() {
   return (await requireTenant()).transporterId
@@ -32,24 +33,24 @@ export async function createPartyBill(data: {
 }) {
   const tid = await getTransporterId()
 
-  if (!data.billNo?.trim()) throw new Error('Bill number is required')
-  if (!data.projectId) throw new Error('Project is required')
+  if (!data.billNo?.trim()) throw new UserError('Bill number is required')
+  if (!data.projectId) throw new UserError('Project is required')
   validateAmount(data.billAmount, 'Bill amount')
   validateAmount(data.incentive ?? 0, 'Incentive', true)
   validateAmount(data.totalWeight ?? 0, 'Weight', true)
   validateAmount(data.totalTrips ?? 0, 'Trip count', true)
-  if (!Number.isInteger(data.totalTrips ?? 0)) throw new Error('Trip count must be a whole number')
+  if (!Number.isInteger(data.totalTrips ?? 0)) throw new UserError('Trip count must be a whole number')
   validDate(data.periodStart, 'Period start')
   validDate(data.periodEnd, 'Period end')
-  if (data.periodStart > data.periodEnd) throw new Error('Period end must be on or after period start')
+  if (data.periodStart > data.periodEnd) throw new UserError('Period end must be on or after period start')
   if (data.submittedAt) validDate(data.submittedAt, 'Submission date')
   if (data.dueDate) validDate(data.dueDate, 'Due date')
   const project = await prisma.project.findFirst({ where: { id: data.projectId, transporterId: tid }, select: { id: true } })
-  if (!project) throw new Error('Project not found')
+  if (!project) throw new UserError('Project not found')
 
   const bill = await financeTransaction(async tx => {
     const isFreight = (data.billType || 'FREIGHT') === 'FREIGHT'
-    if (!['FREIGHT', 'TOLL'].includes(data.billType || 'FREIGHT')) throw new Error('Invalid bill type')
+    if (!['FREIGHT', 'TOLL'].includes(data.billType || 'FREIGHT')) throw new UserError('Invalid bill type')
     let totals = { totalTrips: 0, totalWeight: 0, billAmount: data.billAmount }
     const tripIds = data.tripIds || []
     if (isFreight) {
@@ -58,14 +59,14 @@ export async function createPartyBill(data: {
       totals = summarizeTrips(available.filter(trip => tripIds.includes(trip.id)))
       validateAmount(totals.billAmount, 'Trip freight total')
       if (money(data.billAmount) !== totals.billAmount || data.totalTrips !== totals.totalTrips || Math.abs((data.totalWeight ?? 0) - totals.totalWeight) > 0.000001) {
-        throw new Error('Trip totals changed. Reload the trips and review the invoice before saving.')
+        throw new UserError('Trip totals changed. Reload the trips and review the invoice before saving.')
       }
-    } else if (tripIds.length) throw new Error('Only freight invoices can link trips')
+    } else if (tripIds.length) throw new UserError('Only freight invoices can link trips')
     // Check for duplicate bill number
     const existing = await tx.partyBill.findFirst({
       where: { transporterId: tid, billNo: data.billNo }
     })
-    if (existing) throw new Error(`Duplicate bill number: "${data.billNo}" already exists`)
+    if (existing) throw new UserError(`Duplicate bill number: "${data.billNo}" already exists`)
 
     const bill = await tx.partyBill.create({
       data: {
@@ -85,7 +86,7 @@ export async function createPartyBill(data: {
     })
     if (isFreight) {
       const claimed = await tx.trip.updateMany({ where: { id: { in: tripIds }, partyBillId: null, projectId: data.projectId, project: { transporterId: tid } }, data: { partyBillId: bill.id } })
-      if (claimed.count !== tripIds.length) throw new Error('One or more trips were just invoiced. Reload the trips and try again.')
+      if (claimed.count !== tripIds.length) throw new UserError('One or more trips were just invoiced. Reload the trips and try again.')
     }
     return bill
   })
@@ -100,7 +101,7 @@ export async function createPartyBill(data: {
 export async function calculateBillFromTrips(projectId: string, periodStart: string, periodEnd: string) {
   const tid = await getTransporterId()
 
-  if (!projectId) throw new Error('Project is required')
+  if (!projectId) throw new UserError('Project is required')
   const trips = await eligibleTrips(prisma, tid, projectId, { start: periodStart, end: periodEnd })
   return { ...summarizeTrips(trips), trips }
 }
@@ -140,13 +141,13 @@ export async function addBillPayment(data: {
     const bill = await tx.partyBill.findFirst({
       where: { id: data.billId, transporterId: tid },
     })
-    if (!bill) throw new Error('Bill not found')
-    if (bill.draft) throw new Error('Issue this draft invoice before recording payments against it')
+    if (!bill) throw new UserError('Bill not found')
+    if (bill.draft) throw new UserError('Issue this draft invoice before recording payments against it')
     validateAmount(data.amount, 'Amount')
-    if (money(data.amount) <= 0) throw new Error('Amount must be at least ₹0.01')
+    if (money(data.amount) <= 0) throw new UserError('Amount must be at least ₹0.01')
     validDate(data.date, 'Payment date')
 
-    if (money(data.amount) > outstandingFor(bill)) throw new Error('Payment exceeds the remaining invoice balance')
+    if (money(data.amount) > outstandingFor(bill)) throw new UserError('Payment exceeds the remaining invoice balance')
 
     // Create payment
     await tx.billPayment.create({
@@ -191,10 +192,10 @@ export async function addBulkPartyPayment(data: {
   await financeTransaction(async tx => {
 
     validateAmount(data.amount, 'Amount')
-    if (money(data.amount) <= 0) throw new Error('Amount must be at least ₹0.01')
+    if (money(data.amount) <= 0) throw new UserError('Amount must be at least ₹0.01')
     validDate(data.date, 'Payment date')
 
-    if (data.projectId && !await tx.project.findFirst({ where: { id: data.projectId, transporterId: tid }, select: { id: true } })) throw new Error('Project not found')
+    if (data.projectId && !await tx.project.findFirst({ where: { id: data.projectId, transporterId: tid }, select: { id: true } })) throw new UserError('Project not found')
 
     const where: any = {
       transporterId: tid,
@@ -245,7 +246,7 @@ export async function addBulkPartyPayment(data: {
       remainingToDistribute = money(remainingToDistribute - payForThisBill)
     }
 
-    if (money(remainingToDistribute) > 0) throw new Error('Payment exceeds outstanding invoices. Record any client advance separately.')
+    if (money(remainingToDistribute) > 0) throw new UserError('Payment exceeds outstanding invoices. Record any client advance separately.')
 
     // Create Transaction record for CashFlow tracking
     await tx.transaction.create({
@@ -272,7 +273,7 @@ export async function deleteBillPayment(paymentId: string) {
       where: { id: paymentId },
       include: { bill: { select: { id: true, transporterId: true, billAmount: true, incentive: true, totalWeight: true, dueDate: true } } },
     })
-    if (!payment || payment.bill.transporterId !== tid) throw new Error('Payment not found')
+    if (!payment || payment.bill.transporterId !== tid) throw new UserError('Payment not found')
 
     await tx.billPayment.delete({ where: { id: paymentId } })
 
@@ -390,8 +391,8 @@ export async function deletePartyBill(billId: string) {
   const tid = await getTransporterId()
   await financeTransaction(async tx => {
     const bill = await tx.partyBill.findFirst({ where: { id: billId, transporterId: tid }, include: { _count: { select: { payments: true } } } })
-    if (!bill) throw new Error('Bill not found')
-    if (bill._count.payments > 0 || bill.receivedAmount > 0) throw new Error('Remove or reverse recorded payments before deleting this invoice')
+    if (!bill) throw new UserError('Bill not found')
+    if (bill._count.payments > 0 || bill.receivedAmount > 0) throw new UserError('Remove or reverse recorded payments before deleting this invoice')
     await tx.partyBill.delete({ where: { id: billId } })
   })
   revalidateDashboard()
@@ -413,7 +414,7 @@ export async function updatePartyBill(billId: string, data: {
   const tid = await getTransporterId()
   await financeTransaction(async tx => {
     const bill = await tx.partyBill.findFirst({ where: { id: billId, transporterId: tid } })
-    if (!bill) throw new Error('Bill not found')
+    if (!bill) throw new UserError('Bill not found')
     if (bill.tripLinked) {
       const changesTripBasis =
         (data.billType !== undefined && data.billType !== bill.billType) ||
@@ -422,23 +423,23 @@ export async function updatePartyBill(billId: string, data: {
         (data.billAmount !== undefined && money(data.billAmount) !== money(bill.billAmount)) ||
         (data.periodStart !== undefined && data.periodStart !== bill.periodStart.toISOString().slice(0, 10)) ||
         (data.periodEnd !== undefined && data.periodEnd !== bill.periodEnd.toISOString().slice(0, 10))
-      if (changesTripBasis) throw new Error('Trip-linked invoice totals and period are locked. Delete the unpaid invoice to release its trips, then rebuild it.')
+      if (changesTripBasis) throw new UserError('Trip-linked invoice totals and period are locked. Delete the unpaid invoice to release its trips, then rebuild it.')
     }
 
 
-    if (data.billNo !== undefined && !data.billNo.trim()) throw new Error('Bill number is required')
+    if (data.billNo !== undefined && !data.billNo.trim()) throw new UserError('Bill number is required')
     if (data.billAmount !== undefined) validateAmount(data.billAmount, 'Bill amount')
     if (data.incentive !== undefined) validateAmount(data.incentive, 'Incentive', true)
     if (data.totalWeight !== undefined) validateAmount(data.totalWeight, 'Weight', true)
     if (data.totalTrips !== undefined) {
       validateAmount(data.totalTrips, 'Trip count', true)
-      if (!Number.isInteger(data.totalTrips)) throw new Error('Trip count must be a whole number')
+      if (!Number.isInteger(data.totalTrips)) throw new UserError('Trip count must be a whole number')
     }
     if (data.periodStart !== undefined) validDate(data.periodStart, 'Period start')
     if (data.periodEnd !== undefined) validDate(data.periodEnd, 'Period end')
     if (data.submittedAt) validDate(data.submittedAt, 'Submission date')
     if (data.dueDate) validDate(data.dueDate, 'Due date')
-    if (new Date(data.periodStart ?? bill.periodStart) > new Date(data.periodEnd ?? bill.periodEnd)) throw new Error('Period end must be on or after period start')
+    if (new Date(data.periodStart ?? bill.periodStart) > new Date(data.periodEnd ?? bill.periodEnd)) throw new UserError('Period end must be on or after period start')
     const updateData: any = {}
     if (data.billNo !== undefined) {
       // Check for duplicate bill number (excluding current bill)
@@ -446,7 +447,7 @@ export async function updatePartyBill(billId: string, data: {
         const dup = await tx.partyBill.findFirst({
           where: { transporterId: tid, billNo: data.billNo, id: { not: billId } }
         })
-        if (dup) throw new Error(`Duplicate bill number: "${data.billNo}" already exists`)
+        if (dup) throw new UserError(`Duplicate bill number: "${data.billNo}" already exists`)
       }
       updateData.billNo = data.billNo
     }
@@ -464,7 +465,7 @@ export async function updatePartyBill(billId: string, data: {
     const payments = await tx.billPayment.aggregate({ where: { billId }, _sum: { amount: true } })
     const receivedAmount = money(payments._sum.amount || 0)
     const updated = { ...bill, ...updateData, receivedAmount }
-    if (totalPayableFor(updated) < receivedAmount) throw new Error('Invoice total cannot be less than payments already received')
+    if (totalPayableFor(updated) < receivedAmount) throw new UserError('Invoice total cannot be less than payments already received')
     updateData.receivedAmount = receivedAmount
     updateData.status = statusFor(updated)
     await tx.partyBill.update({ where: { id: billId }, data: updateData })
@@ -508,8 +509,8 @@ export async function issueDraftInvoice(billId: string) {
   const tid = await getTransporterId()
   await financeTransaction(async tx => {
     const bill = await tx.partyBill.findFirst({ where: { id: billId, transporterId: tid, draft: true } })
-    if (!bill) throw new Error('Draft invoice not found')
-    if (bill.billAmount <= 0) throw new Error('This draft has no freight amount. Check the trip rates before issuing it.')
+    if (!bill) throw new UserError('Draft invoice not found')
+    if (bill.billAmount <= 0) throw new UserError('This draft has no freight amount. Check the trip rates before issuing it.')
     const tenant = await tx.transporter.findUniqueOrThrow({ where: { id: tid }, select: { invoicePrefix: true, nextInvoiceNo: true, paymentTermsDays: true } })
     let n = tenant.nextInvoiceNo
     let billNo = invoiceNumber(tenant.invoicePrefix, n++)
@@ -532,10 +533,10 @@ export async function updateBillingSettings(formData: FormData) {
   const paymentTermsDays = Number(formData.get('paymentTermsDays'))
   const invoicePrefix = ((formData.get('invoicePrefix') as string) || '').trim()
   const nextInvoiceNo = Number(formData.get('nextInvoiceNo'))
-  if (!['FORTNIGHTLY', 'MONTHLY'].includes(billingCycle)) throw new Error('Choose a billing cycle')
-  if (!Number.isInteger(paymentTermsDays) || paymentTermsDays < 0 || paymentTermsDays > 365) throw new Error('Payment terms must be 0–365 days')
-  if (!/^[A-Za-z0-9/-]{1,16}$/.test(invoicePrefix)) throw new Error('Invoice prefix: up to 16 letters, digits, / or -')
-  if (!Number.isInteger(nextInvoiceNo) || nextInvoiceNo < 1) throw new Error('Next invoice number must be a positive whole number')
+  if (!['FORTNIGHTLY', 'MONTHLY'].includes(billingCycle)) throw new UserError('Choose a billing cycle')
+  if (!Number.isInteger(paymentTermsDays) || paymentTermsDays < 0 || paymentTermsDays > 365) throw new UserError('Payment terms must be 0–365 days')
+  if (!/^[A-Za-z0-9/-]{1,16}$/.test(invoicePrefix)) throw new UserError('Invoice prefix: up to 16 letters, digits, / or -')
+  if (!Number.isInteger(nextInvoiceNo) || nextInvoiceNo < 1) throw new UserError('Next invoice number must be a positive whole number')
   await prisma.transporter.update({ where: { id: tid }, data: { billingCycle, paymentTermsDays, invoicePrefix, nextInvoiceNo } })
   revalidateDashboard()
 }

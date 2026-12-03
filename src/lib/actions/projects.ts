@@ -3,6 +3,7 @@
 import { prisma } from '@/lib/db'
 import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
+import { UserError } from '@/lib/user-error'
 
 export async function getProjects() {
   const { transporterId } = await requireTenant('FIELD_MANAGER')
@@ -26,7 +27,7 @@ export async function createProject(formData: FormData) {
   const ownerRate = parseFloat(formData.get('ownerRate') as string) || 0
 
   if (!projectName || !location) {
-    throw new Error('Missing required fields')
+    throw new UserError('Missing required fields')
   }
 
   const project = await prisma.project.create({
@@ -50,7 +51,7 @@ export async function updateProject(projectId: string, formData: FormData) {
   const ownerRate = parseFloat(formData.get('ownerRate') as string) || 0
 
   if (!projectName || !location) {
-    throw new Error('Missing required fields')
+    throw new UserError('Missing required fields')
   }
 
   const project = await prisma.project.update({
@@ -77,14 +78,14 @@ export async function deleteProject(projectId: string) {
     include: { _count: { select: { trips: true, vehicles: true } } }
   })
 
-  if (!project) throw new Error('Project not found')
+  if (!project) throw new UserError('Project not found')
 
   if (project._count.trips > 0) {
-    throw new Error(`Cannot delete: ${project._count.trips} trip(s) are linked to this project`)
+    throw new UserError(`Cannot delete: ${project._count.trips} trip(s) are linked to this project`)
   }
 
   if (project._count.vehicles > 0) {
-    throw new Error(`Cannot delete: ${project._count.vehicles} vehicle(s) are assigned to this project`)
+    throw new UserError(`Cannot delete: ${project._count.vehicles} vehicle(s) are assigned to this project`)
   }
 
   await prisma.project.delete({ where: { id: projectId } })

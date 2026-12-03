@@ -4,9 +4,10 @@ import { prisma } from '@/lib/db'
 import { currentUser } from '@/lib/tenant'
 import bcrypt from 'bcryptjs'
 import { revalidatePath } from 'next/cache'
+import { UserError } from '@/lib/user-error'
 
 async function requireSuperAdmin() {
-  if ((await currentUser())?.role !== 'SUPER_ADMIN') throw new Error('Unauthorized: Super Admin access required')
+  if ((await currentUser())?.role !== 'SUPER_ADMIN') throw new UserError('Unauthorized: Super Admin access required')
 }
 
 export async function getTransporters() {
@@ -148,7 +149,7 @@ export async function onboardTransporter(formData: FormData) {
   const adminPassword = formData.get('adminPassword') as string
 
   if (!name || !adminEmail || !adminPassword) {
-    throw new Error('Name, admin email, and password are required')
+    throw new UserError('Name, admin email, and password are required')
   }
 
   // Check if email already exists
@@ -156,7 +157,7 @@ export async function onboardTransporter(formData: FormData) {
     where: { email: adminEmail },
   })
   if (existingUser) {
-    throw new Error('A user with this email already exists')
+    throw new UserError('A user with this email already exists')
   }
 
   const hashedPassword = await bcrypt.hash(adminPassword, 10)

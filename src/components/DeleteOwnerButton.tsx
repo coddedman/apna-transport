@@ -4,6 +4,7 @@ import { deleteOwner } from '@/lib/actions/owners'
 import { useState } from 'react'
 
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 interface DeleteOwnerButtonProps {
   ownerId: string
@@ -26,8 +27,8 @@ export default function DeleteOwnerButton({ ownerId, ownerName, vehicleCount }: 
         loading: 'Deleting owner...',
         success: 'Owner deleted globally',
         error: (err) => {
-          setError(err.message || 'Failed to delete')
-          return err.message || 'Failed to delete'
+          setError(errorMessage(err, 'Failed to delete'))
+          return errorMessage(err, 'Failed to delete')
         }
       }
     ).catch(() => {}).finally(() => setLoading(false))

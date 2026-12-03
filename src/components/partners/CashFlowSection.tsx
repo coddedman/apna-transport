@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { addCashFlow, deleteCashFlow } from '@/lib/actions/cashflow'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 type Flow = { id: string; date: Date; direction: string; amount: number; category: string; description: string | null }
 
@@ -46,7 +47,7 @@ export default function CashFlowSection({ flows: init }: Props) {
         toast.success(direction === 'CASH_IN' ? 'Cash In recorded' : 'Cash Out recorded')
         setForm(f => ({ ...f, amount: '', description: '' }))
         window.location.reload()
-      } catch (e: any) { toast.error(e.message) }
+      } catch (e: any) { toast.error(errorMessage(e)) }
     })
   }
 
@@ -54,7 +55,7 @@ export default function CashFlowSection({ flows: init }: Props) {
     if (!confirm('Delete this entry?')) return
     start(async () => {
       try { await deleteCashFlow(id); toast.success('Deleted'); window.location.reload() }
-      catch (e: any) { toast.error(e.message) }
+      catch (e: any) { toast.error(errorMessage(e)) }
     })
   }
 

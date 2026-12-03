@@ -5,6 +5,7 @@ import PageHeader from '@/components/PageHeader'
 import { useState } from 'react'
 import { onboardTransporter } from '@/lib/actions/platform'
 import { useRouter } from 'next/navigation'
+import { errorMessage } from '@/lib/user-error'
 
 export default function OnboardTransporterPage() {
   const router = useRouter()
@@ -25,7 +26,7 @@ export default function OnboardTransporterPage() {
       setSuccess({ name: result.transporterName, email: result.adminEmail })
       ;(e.target as HTMLFormElement).reset()
     } catch (err: any) {
-      setError(err.message || 'Failed to onboard transporter')
+      setError(errorMessage(err, 'Failed to onboard transporter'))
     } finally {
       setLoading(false)
     }

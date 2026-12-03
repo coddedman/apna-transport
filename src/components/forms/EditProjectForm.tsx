@@ -4,6 +4,7 @@ import { updateProject } from '@/lib/actions/projects'
 import { useState } from 'react'
 import { useLoading } from '@/lib/context/LoadingContext'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 export default function EditProjectForm({ project, onSuccess }: { project: any, onSuccess: () => void }) {
   const [loading, setLoading] = useState(false)
@@ -24,8 +25,8 @@ export default function EditProjectForm({ project, onSuccess }: { project: any, 
           return 'Project updated successfully!'
         },
         error: (err) => {
-          setError(err.message || 'Something went wrong')
-          return err.message || 'Failed to update project'
+          setError(errorMessage(err, 'Something went wrong'))
+          return errorMessage(err, 'Failed to update project')
         }
       }
     ).finally(() => {

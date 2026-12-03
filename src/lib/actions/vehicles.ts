@@ -3,6 +3,7 @@
 import { prisma } from '@/lib/db'
 import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
+import { UserError } from '@/lib/user-error'
 
 export async function getVehicles() {
   const { transporterId } = await requireTenant('FIELD_MANAGER')
@@ -37,7 +38,7 @@ export async function createVehicle(formData: FormData) {
   const projectId = formData.get('projectId') as string
 
   if (!plateNo || !ownerId) {
-    throw new Error('Missing required fields')
+    throw new UserError('Missing required fields')
   }
 
   // Check for duplicate plate number within the same transporter
@@ -48,7 +49,7 @@ export async function createVehicle(formData: FormData) {
     }
   })
   if (existing) {
-    throw new Error(`Vehicle with plate ${plateNo.toUpperCase()} already exists`)
+    throw new UserError(`Vehicle with plate ${plateNo.toUpperCase()} already exists`)
   }
 
   const vehicle = await prisma.vehicle.create({
@@ -73,7 +74,7 @@ export async function updateVehicle(vehicleId: string, formData: FormData) {
   const vehicle = await prisma.vehicle.findFirst({
     where: { id: vehicleId, owner: { transporterId } }
   })
-  if (!vehicle) throw new Error('Vehicle not found')
+  if (!vehicle) throw new UserError('Vehicle not found')
 
   await prisma.vehicle.update({
     where: { id: vehicleId },
@@ -94,10 +95,10 @@ export async function deleteVehicle(vehicleId: string) {
     include: { _count: { select: { trips: true, expenses: true } } }
   })
 
-  if (!vehicle) throw new Error('Vehicle not found')
+  if (!vehicle) throw new UserError('Vehicle not found')
 
   if (vehicle._count.trips > 0 || vehicle._count.expenses > 0) {
-    throw new Error(`Cannot delete: ${vehicle._count.trips} trip(s) and ${vehicle._count.expenses} expense(s) exist`)
+    throw new UserError(`Cannot delete: ${vehicle._count.trips} trip(s) and ${vehicle._count.expenses} expense(s) exist`)
   }
 
   await prisma.vehicle.delete({ where: { id: vehicleId } })

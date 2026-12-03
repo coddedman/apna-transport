@@ -1,5 +1,7 @@
 'use client'
 
+import { errorMessage } from '@/lib/user-error'
+
 export default function DashboardError({
   error,
   reset,
@@ -15,7 +17,7 @@ export default function DashboardError({
           Something went wrong
         </h2>
         <p style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginBottom: '24px', maxWidth: '400px', margin: '0 auto 24px' }}>
-          {error.message || 'An unexpected error occurred while loading this page.'}
+          {errorMessage(error, 'An unexpected error occurred while loading this page.')}
         </p>
         <button
           onClick={reset}

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { updateTransactionStatus, deleteTransaction } from '@/lib/actions/transactions'
+import { errorMessage } from '@/lib/user-error'
 
 const TYPE_CONFIG: Record<string, { label: string; icon: string; color: string }> = {
   PARTY_PAYMENT: { label: 'Party Payment', icon: '🏢', color: '#10b981' },
@@ -52,7 +53,7 @@ export default function TransactionTable({ transactions }: Props) {
       try {
         await updateTransactionStatus(id, newStatus as any)
       } catch (err: any) {
-        alert(err.message)
+        alert(errorMessage(err))
       }
     })
   }
@@ -63,7 +64,7 @@ export default function TransactionTable({ transactions }: Props) {
       try {
         await deleteTransaction(id)
       } catch (err: any) {
-        alert(err.message)
+        alert(errorMessage(err))
       }
     })
   }

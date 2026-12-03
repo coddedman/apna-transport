@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db'
 import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
 import { unrecoveredAdvance } from '@/lib/finance/settlement'
+import { UserError } from '@/lib/user-error'
 
 // ========================
 // Rate Override Management
@@ -12,7 +13,7 @@ import { unrecoveredAdvance } from '@/lib/finance/settlement'
 export async function setVehicleRateOverride(vehicleId: string, ownerRateOverride: number | null) {
   const { transporterId } = await requireTenant()
   const vehicle = await prisma.vehicle.findFirst({ where: { id: vehicleId, owner: { transporterId } } })
-  if (!vehicle) throw new Error('Vehicle not found')
+  if (!vehicle) throw new UserError('Vehicle not found')
   await prisma.vehicle.update({ where: { id: vehicleId }, data: { ownerRateOverride } })
   revalidateDashboard()
   return { success: true }
@@ -21,7 +22,7 @@ export async function setVehicleRateOverride(vehicleId: string, ownerRateOverrid
 export async function setOwnerRateOverride(ownerId: string, ownerRateOverride: number | null) {
   const { transporterId } = await requireTenant()
   const owner = await prisma.owner.findFirst({ where: { id: ownerId, transporterId } })
-  if (!owner) throw new Error('Owner not found')
+  if (!owner) throw new UserError('Owner not found')
   await prisma.owner.update({ where: { id: ownerId }, data: { ownerRateOverride } })
   revalidateDashboard()
   return { success: true }
@@ -332,7 +333,7 @@ export async function generateBillFromSettlement(settlementId: string): Promise<
   })
 
   if (!settlement || settlement.owner.transporterId !== transporterId) {
-    throw new Error('Settlement not found')
+    throw new UserError('Settlement not found')
   }
 
   const periodStart = settlement.periodStart

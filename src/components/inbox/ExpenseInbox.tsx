@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import toast from 'react-hot-toast'
 import { approveExpenseDraft, rejectExpenseDraft } from '@/lib/actions/expenseDrafts'
 import type { DraftItem } from '@/lib/ai/expenseExtraction'
+import { errorMessage } from '@/lib/user-error'
 
 const TYPES = [
   { value: 'FUEL', label: 'Fuel' },
@@ -25,7 +26,7 @@ function DraftCard({ draft, vehicles }: { draft: Draft; vehicles: { id: string; 
       await work()
       toast.success(done)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Something went wrong')
+      toast.error(errorMessage(err, 'Something went wrong'))
     }
   })
 

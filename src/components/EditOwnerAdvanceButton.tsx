@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import Modal from './Modal'
 import { updateOwnerAdvance, deleteOwnerAdvance } from '@/lib/actions/ownerAdvances'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 interface EditOwnerAdvanceButtonProps {
   advance: {
@@ -33,7 +34,7 @@ export default function EditOwnerAdvanceButton({ advance, projects }: EditOwnerA
         toast.success('Advance updated')
         setIsOpen(false)
       } catch (err: any) {
-        toast.error(err.message || 'Failed to update advance')
+        toast.error(errorMessage(err, 'Failed to update advance'))
       }
     })
   }
@@ -46,7 +47,7 @@ export default function EditOwnerAdvanceButton({ advance, projects }: EditOwnerA
         toast.success('Advance deleted')
         setIsOpen(false)
       } catch (err: any) {
-        toast.error(err.message || 'Failed to delete advance')
+        toast.error(errorMessage(err, 'Failed to delete advance'))
       }
     })
   }

@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import Modal from '@/components/Modal'
 import { updatePartyBill } from '@/lib/actions/receivables'
+import { errorMessage } from '@/lib/user-error'
 
 interface Bill {
   tripLinked?: boolean
@@ -91,7 +92,7 @@ export default function EditBillModal({ bill, isOpen, onClose }: Props) {
         })
         onClose()
       } catch (err: any) {
-        setError(err.message || 'Failed to update bill')
+        setError(errorMessage(err, 'Failed to update bill'))
       }
     })
   }

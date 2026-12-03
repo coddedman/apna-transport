@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db'
 import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
 import { Designation, CostBucket } from '@prisma/client'
+import { UserError } from '@/lib/user-error'
 
 async function getTransporterId() {
   return (await requireTenant()).transporterId
@@ -81,8 +82,8 @@ export async function createEmployee(data: {
 }) {
   const tid = await getTransporterId()
 
-  if (!data.name?.trim()) throw new Error('Name is required')
-  if (data.salary < 0) throw new Error('Salary cannot be negative')
+  if (!data.name?.trim()) throw new UserError('Name is required')
+  if (data.salary < 0) throw new UserError('Salary cannot be negative')
 
   const employee = await prisma.employee.create({
     data: {
@@ -115,8 +116,8 @@ export async function updateEmployee(
   const tid = await getTransporterId()
 
   const existing = await prisma.employee.findFirst({ where: { id: employeeId, transporterId: tid } })
-  if (!existing) throw new Error('Employee not found')
-  if (data.salary !== undefined && data.salary < 0) throw new Error('Salary cannot be negative')
+  if (!existing) throw new UserError('Employee not found')
+  if (data.salary !== undefined && data.salary < 0) throw new UserError('Salary cannot be negative')
 
   await prisma.employee.update({ where: { id: employeeId }, data })
   revalidateDashboard()
@@ -126,7 +127,7 @@ export async function toggleEmployeeLeave(employeeId: string) {
   const tid = await getTransporterId()
 
   const existing = await prisma.employee.findFirst({ where: { id: employeeId, transporterId: tid } })
-  if (!existing) throw new Error('Employee not found')
+  if (!existing) throw new UserError('Employee not found')
 
   await prisma.employee.update({
     where: { id: employeeId },
@@ -139,7 +140,7 @@ export async function deleteEmployee(employeeId: string) {
   const tid = await getTransporterId()
 
   const existing = await prisma.employee.findFirst({ where: { id: employeeId, transporterId: tid } })
-  if (!existing) throw new Error('Employee not found')
+  if (!existing) throw new UserError('Employee not found')
 
   await prisma.employee.delete({ where: { id: employeeId } })
   revalidateDashboard()

@@ -3,6 +3,7 @@
 import { useTransition } from 'react'
 import toast from 'react-hot-toast'
 import { createFieldManager, setUserPhone } from '@/lib/actions/expenseDrafts'
+import { errorMessage } from '@/lib/user-error'
 
 interface Member { id: string; email: string; role: string; phone: string | null }
 
@@ -13,7 +14,7 @@ export default function TeamPhones({ team }: { team: Member[] }) {
       await work()
       toast.success(done)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Something went wrong')
+      toast.error(errorMessage(err, 'Something went wrong'))
     }
   })
 

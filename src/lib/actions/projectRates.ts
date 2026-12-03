@@ -2,6 +2,7 @@
 
 import { requireTenant } from '@/lib/tenant'
 import { prisma } from '@/lib/db'
+import { UserError } from '@/lib/user-error'
 
 export interface ProjectRateData {
   projectId: string
@@ -57,7 +58,7 @@ export async function fetchProjectRateData(projectId: string): Promise<ProjectRa
     }),
   ])
 
-  if (!project || project.transporterId !== transporterId) throw new Error('Project not found')
+  if (!project || project.transporterId !== transporterId) throw new UserError('Project not found')
 
   const totalTrips = trips.length
   const totalWeight = trips.reduce((a, t) => a + (t.weight || 0), 0)
@@ -112,7 +113,7 @@ export async function updateProjectRates(projectId: string, partyRate: number, o
     select: { transporterId: true },
   })
 
-  if (!project || project.transporterId !== transporterId) throw new Error('Project not found')
+  if (!project || project.transporterId !== transporterId) throw new UserError('Project not found')
 
   await prisma.project.update({
     where: { id: projectId },

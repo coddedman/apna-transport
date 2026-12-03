@@ -7,6 +7,7 @@ import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
 import { normalizePhone } from '@/lib/whatsapp'
 import { AI_EXPENSE_TYPES, type DraftItem } from '@/lib/ai/expenseExtraction'
+import { UserError } from '@/lib/user-error'
 
 export async function getPendingExpenseDrafts() {
   const { transporterId } = await requireTenant('FIELD_MANAGER')
@@ -25,17 +26,17 @@ export async function getPendingExpenseDrafts() {
 // The reviewer may correct items before approving; everything is re-validated here.
 export async function approveExpenseDraft(draftId: string, items: DraftItem[]) {
   const { transporterId } = await requireTenant('FIELD_MANAGER')
-  if (!items.length) throw new Error('Nothing to approve')
+  if (!items.length) throw new UserError('Nothing to approve')
   const vehicles = await prisma.vehicle.findMany({
     where: { id: { in: items.map(i => i.vehicleId ?? '') }, owner: { transporterId } },
     select: { id: true, projectId: true },
   })
   const project = new Map(vehicles.map(v => [v.id, v.projectId]))
   const rows = items.map(i => {
-    if (!i.vehicleId || !project.has(i.vehicleId)) throw new Error('Choose a vehicle for every entry')
-    if (!AI_EXPENSE_TYPES.includes(i.type)) throw new Error('Invalid expense type')
-    if (!Number.isFinite(i.amount) || i.amount <= 0) throw new Error('Amounts must be positive')
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(i.date) || Number.isNaN(Date.parse(i.date))) throw new Error('Invalid date')
+    if (!i.vehicleId || !project.has(i.vehicleId)) throw new UserError('Choose a vehicle for every entry')
+    if (!AI_EXPENSE_TYPES.includes(i.type)) throw new UserError('Invalid expense type')
+    if (!Number.isFinite(i.amount) || i.amount <= 0) throw new UserError('Amounts must be positive')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(i.date) || Number.isNaN(Date.parse(i.date))) throw new UserError('Invalid date')
     return {
       vehicleId: i.vehicleId, projectId: project.get(i.vehicleId) ?? null, type: i.type, amount: Math.round(i.amount * 100) / 100,
       date: new Date(i.date + 'T00:00:00'), remarks: [i.remarks, 'via WhatsApp'].filter(Boolean).join(' · ').slice(0, 250),
@@ -47,7 +48,7 @@ export async function approveExpenseDraft(draftId: string, items: DraftItem[]) {
       where: { id: draftId, transporterId, status: 'PENDING' },
       data: { status: 'APPROVED', reviewedAt: new Date(), items: items as unknown as Prisma.InputJsonValue },
     })
-    if (claimed.count !== 1) throw new Error('This draft was already reviewed')
+    if (claimed.count !== 1) throw new UserError('This draft was already reviewed')
     await tx.expense.createMany({ data: rows })
   })
   revalidateDashboard()
@@ -75,12 +76,12 @@ export async function getTeam() {
 export async function setUserPhone(userId: string, phoneInput: string) {
   const { transporterId } = await requireTenant()
   const phone = phoneInput.trim() ? normalizePhone(phoneInput) : null
-  if (phoneInput.trim() && !phone) throw new Error('Enter a mobile number with country code, e.g. 9198xxxxxxxx')
+  if (phoneInput.trim() && !phone) throw new UserError('Enter a mobile number with country code, e.g. 9198xxxxxxxx')
   try {
     const updated = await prisma.user.updateMany({ where: { id: userId, transporterId, role: { in: ['ORG_ADMIN', 'FIELD_MANAGER'] } }, data: { phone } })
-    if (!updated.count) throw new Error('User not found')
+    if (!updated.count) throw new UserError('User not found')
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new Error('This number is already registered to another login')
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new UserError('This number is already registered to another login')
     throw error
   }
   revalidateDashboard()
@@ -92,15 +93,15 @@ export async function createFieldManager(formData: FormData) {
   const password = (formData.get('password') as string) || ''
   const phoneInput = ((formData.get('phone') as string) || '').trim()
   const phone = phoneInput ? normalizePhone(phoneInput) : null
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email')
-  if (password.length < 8) throw new Error('Password must be at least 8 characters')
-  if (phoneInput && !phone) throw new Error('Enter a mobile number with country code, e.g. 9198xxxxxxxx')
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new UserError('Enter a valid email')
+  if (password.length < 8) throw new UserError('Password must be at least 8 characters')
+  if (phoneInput && !phone) throw new UserError('Enter a mobile number with country code, e.g. 9198xxxxxxxx')
   try {
     await prisma.user.create({
       data: { email, password: await bcrypt.hash(password, 10), role: 'FIELD_MANAGER', mustChangePassword: true, phone, transporterId },
     })
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new Error('That email or number is already registered')
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new UserError('That email or number is already registered')
     throw error
   }
   revalidateDashboard()

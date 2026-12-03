@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { addBillPayment, deleteBillPayment } from '@/lib/actions/receivables'
+import { errorMessage } from '@/lib/user-error'
 
 interface Payment {
   id: string
@@ -56,7 +57,7 @@ export default function PaymentForm({ billId, payments, billAmount, receivedAmou
         resetForm()
         setShowForm(false)
       } catch (err: any) {
-        alert(err.message)
+        alert(errorMessage(err))
       }
     })
   }
@@ -68,7 +69,7 @@ export default function PaymentForm({ billId, payments, billAmount, receivedAmou
       try {
         await deleteBillPayment(paymentId)
       } catch (err: any) {
-        alert(err.message)
+        alert(errorMessage(err))
       } finally {
         setDeletingId(null)
       }

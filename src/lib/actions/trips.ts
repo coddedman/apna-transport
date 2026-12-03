@@ -3,6 +3,7 @@
 import { prisma } from '@/lib/db'
 import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
+import { UserError } from '@/lib/user-error'
 
 // Helper: find the applicable rate for a project on a given date
 async function resolveRates(projectId: string, tripDate: Date, project: { partyRate: number; ownerRate: number }) {
@@ -32,14 +33,14 @@ export async function createTrip(formData: FormData) {
   const timeStr = formData.get('time') as string
 
   if (!vehicleId || !projectId || isNaN(weight)) {
-    throw new Error('Missing or invalid required fields')
+    throw new UserError('Missing or invalid required fields')
   }
 
   const project = await prisma.project.findUnique({ where: { id: projectId } })
-  if (!project || project.transporterId !== transporterId) throw new Error('Project not found')
+  if (!project || project.transporterId !== transporterId) throw new UserError('Project not found')
 
   const vehicle = await prisma.vehicle.findFirst({ where: { id: vehicleId, owner: { transporterId } }, select: { id: true } })
-  if (!vehicle) throw new Error('Vehicle not found')
+  if (!vehicle) throw new UserError('Vehicle not found')
 
   // Combine date and time
   let tripDate = new Date()
@@ -85,14 +86,14 @@ export async function updateTrip(tripId: string, formData: FormData) {
   const timeStr = formData.get('time') as string
 
   if (!tripId || !vehicleId || !projectId || isNaN(weight)) {
-    throw new Error('Missing or invalid required fields')
+    throw new UserError('Missing or invalid required fields')
   }
 
   const project = await prisma.project.findUnique({ where: { id: projectId } })
-  if (!project || project.transporterId !== transporterId) throw new Error('Project not found')
+  if (!project || project.transporterId !== transporterId) throw new UserError('Project not found')
 
   const vehicle = await prisma.vehicle.findFirst({ where: { id: vehicleId, owner: { transporterId } }, select: { id: true } })
-  if (!vehicle) throw new Error('Vehicle not found')
+  if (!vehicle) throw new UserError('Vehicle not found')
 
   // Combine date and time
   let tripDate = undefined
@@ -103,8 +104,8 @@ export async function updateTrip(tripId: string, formData: FormData) {
   }
 
   const existing = await prisma.trip.findFirst({ where: { id: tripId, project: { transporterId } } })
-  if (!existing) throw new Error('Trip not found')
-  if (existing.partyBillId) throw new Error('This trip is linked to an invoice. Release it by deleting the unpaid invoice first.')
+  if (!existing) throw new UserError('Trip not found')
+  if (existing.partyBillId) throw new UserError('This trip is linked to an invoice. Release it by deleting the unpaid invoice first.')
 
   // Resolve rates for the trip's own date (not today's), so an edit never re-rates it against the current period
   const { partyRate, ownerRate } = await resolveRates(projectId, tripDate || existing.date, project)
@@ -145,9 +146,9 @@ export async function deleteTrip(tripId: string) {
     where: { id: tripId, project: { transporterId } }
   })
 
-  if (!trip) throw new Error('Trip not found')
+  if (!trip) throw new UserError('Trip not found')
 
-  if (trip.partyBillId) throw new Error('This trip is linked to an invoice. Release it by deleting the unpaid invoice first.')
+  if (trip.partyBillId) throw new UserError('This trip is linked to an invoice. Release it by deleting the unpaid invoice first.')
   await prisma.trip.delete({ where: { id: tripId, partyBillId: null } })
 
   revalidateDashboard()
