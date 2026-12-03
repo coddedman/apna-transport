@@ -23,3 +23,5 @@ Apply `prisma/sql/20260911_trip_invoice_links.sql` before serving the updated ap
 `npm run build`
 
 Before release, verify on test records: claim two trips, reload the same period (claimed trips excluded), try a stale second selection (rejected), edit/delete a linked trip (rejected), delete the unpaid invoice (trips available again), and attempt deleting a paid invoice (rejected). Unit tests do not replace database concurrency testing.
+
+Vercel now runs database preparation before building. Production applies the targeted additive SQL using deployment environment credentials; preview builds only check for the required columns. A failed preparation stops the build, preventing publication against an incompatible schema. `npm run build` remains available for compilation without database changes.
