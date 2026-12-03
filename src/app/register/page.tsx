@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { registerTransporter } from '@/lib/actions/auth'
+import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 
@@ -16,13 +17,15 @@ export default function RegisterPage() {
     setError('')
     
     const formData = new FormData(e.currentTarget)
-    try {
-      await registerTransporter(formData)
-      router.push('/login?registered=true')
-    } catch (err: any) {
-      setError(err.message || 'Something went wrong')
+    const { error } = await registerTransporter(formData).catch(() => ({ error: 'Something went wrong. Please try again.' }))
+    if (error) {
+      setError(error)
       setLoading(false)
+      return
     }
+    // Account created: sign straight in rather than making them type it all again.
+    const result = await signIn('credentials', { email: formData.get('email'), password: formData.get('password'), redirect: false })
+    router.push(result?.error ? '/login' : '/dashboard')
   }
 
   return (
@@ -32,7 +35,7 @@ export default function RegisterPage() {
 
       <div className="login-container" style={{ maxWidth: '440px' }}>
         <div className="login-logo">
-          <div className="login-logo-icon">HT</div>
+          <div className="login-logo-icon">AT</div>
         </div>
 
         <h1 className="login-title">Create Account</h1>

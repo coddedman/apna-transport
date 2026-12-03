@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { signIn, getSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -105,6 +106,10 @@ export default function LoginPage() {
             {loading ? 'Signing in...' : 'Sign In →'}
           </button>
         </form>
+
+        <div className="login-footer">
+          <p>New to Apna Transport? <Link href="/register" style={{ color: 'var(--color-accent)', fontWeight: 600 }}>Start a 14-day free trial</Link></p>
+        </div>
       </div>
       </div>
     </div>

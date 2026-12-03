@@ -108,7 +108,7 @@ export default function Home() {
 
       {/* CTA */}
       <Link
-        href="/login"
+        href="/register"
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -124,8 +124,11 @@ export default function Home() {
           boxShadow: 'var(--shadow-md)',
         }}
       >
-        Get Started →
+        Start 14-day free trial →
       </Link>
+      <p style={{ marginTop: '14px', fontSize: '13px', color: 'var(--color-text-secondary)' }}>
+        Already have an account? <Link href="/login" style={{ color: 'var(--color-accent)', fontWeight: 600 }}>Sign in</Link>
+      </p>
 
       <p style={{
         marginTop: '20px',

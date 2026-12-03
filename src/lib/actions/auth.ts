@@ -42,16 +42,18 @@ export async function changePassword(formData: FormData) {
   return { success: true }
 }
 
-export async function registerTransporter(formData: FormData) {
+// Returns { error } instead of throwing: production hides thrown server-action messages,
+// and a new customer needs to see why signup failed.
+export async function registerTransporter(formData: FormData): Promise<{ error?: string }> {
   const name = (formData.get('name') as string)?.trim()
   const email = (formData.get('email') as string)?.trim().toLowerCase()
   const password = formData.get('password') as string
   const registration = (formData.get('registration') as string)?.trim() || null
 
-  if (!name || !email || !password) throw new Error('Company name, email and password are required')
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email address')
-  if (password.length < 8) throw new Error('Password must be at least 8 characters')
-  if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) throw new Error('An account with this email already exists')
+  if (!name || !email || !password) return { error: 'Company name, email and password are required' }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'Enter a valid email address' }
+  if (password.length < 8) return { error: 'Password must be at least 8 characters' }
+  if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) return { error: 'An account with this email already exists' }
 
   const hashedPassword = await bcrypt.hash(password, 10)
 
@@ -76,4 +78,5 @@ export async function registerTransporter(formData: FormData) {
     })
 
   })
+  return {}
 }
