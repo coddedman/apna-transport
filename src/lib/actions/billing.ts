@@ -3,6 +3,7 @@
 import { prisma } from '@/lib/db'
 import { auth } from '@/lib/auth'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
+import { unrecoveredAdvance } from '@/lib/finance/settlement'
 
 // ========================
 // Rate Override Management
@@ -240,14 +241,13 @@ export async function generateBill(
   const ownerMap = new Map<string, OwnerBillSummary>()
   for (const vb of vehicleBills) {
     if (!ownerMap.has(vb.ownerId)) {
-      const allAdvItems = ownerAdvances.filter(a => a.ownerId === vb.ownerId)
-      const totalAdvGiven = allAdvItems.reduce((s, a) => s + a.amount, 0)
+      const allAdvItems = ownerAdvances.filter(a => a.ownerId === vb.ownerId && a.date <= endDate)
 
       const prevSettlements = lastSettlements.filter(s => s.ownerId === vb.ownerId)
       const alreadyDeductedAdv = prevSettlements.reduce((s, st) => s + (st.totalAdvances || 0), 0)
       const priorCarryForward = prevSettlements[0]?.carryForward || 0
 
-      const availableAdv = Math.max(0, totalAdvGiven - alreadyDeductedAdv)
+      const availableAdv = unrecoveredAdvance(allAdvItems, endDate, alreadyDeductedAdv)
 
       ownerMap.set(vb.ownerId, {
         ownerId: vb.ownerId, ownerName: vb.ownerName, vehicles: [],
@@ -369,7 +369,7 @@ export async function generateBillFromSettlement(settlementId: string): Promise<
 
   // Fetch all owner advance items for display
   const ownerAdvanceItems = await prisma.ownerAdvance.findMany({
-    where: { ownerId: settlement.ownerId },
+    where: { ownerId: settlement.ownerId, date: { lte: periodEnd } },
     orderBy: { date: 'asc' },
   })
 

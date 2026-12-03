@@ -79,7 +79,7 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
     ownerRate: t.ownerRate,
     partyAmount: t.partyFreightAmount,
     ownerAmount: t.ownerFreightAmount,
-    profit: t.ownerFreightAmount - t.partyFreightAmount,
+    profit: t.partyFreightAmount - t.ownerFreightAmount,
     driver: 'Unknown', // Not in schema yet, keep generic
     rawDate: t.date.toISOString(),
     vehicleId: t.vehicleId,
@@ -87,8 +87,8 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
   }))
 
   const totalWeight = trips.reduce((a, t) => a + t.weight, 0)
-  const totalRevenue = trips.reduce((a, t) => a + t.ownerAmount, 0)
-  const totalPayout = trips.reduce((a, t) => a + t.partyAmount, 0)
+  const totalRevenue = trips.reduce((a, t) => a + t.partyAmount, 0)
+  const totalPayout = trips.reduce((a, t) => a + t.ownerAmount, 0)
   const totalProfit = totalRevenue - totalPayout
 
   const simpleVehicles = vehicles.map(v => ({ id: v.id, plateNo: v.plateNo }))
@@ -103,10 +103,10 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
     { key: 'lrNo', label: 'LR No.' },
     { key: 'project', label: 'Project' },
     { key: 'weight', label: 'Net Wt (MT)' },
-    { key: 'ownerRate', label: 'Revenue Rate' },
-    { key: 'partyRate', label: 'Payout Rate' },
-    { key: 'ownerAmount', label: 'Total Revenue' },
-    { key: 'partyAmount', label: 'Total Payout' },
+    { key: 'partyRate', label: 'Revenue Rate' },
+    { key: 'ownerRate', label: 'Payout Rate' },
+    { key: 'partyAmount', label: 'Total Revenue' },
+    { key: 'ownerAmount', label: 'Total Payout' },
     { key: 'profit', label: 'Margin' },
   ]
 
@@ -262,10 +262,10 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
                         <td>{trip.lrNo}</td>
                         <td>{trip.project}</td>
                         <td style={{ fontWeight: 600 }}>{trip.weight}</td>
-                        <td>₹{trip.ownerRate}</td>
                         <td>₹{trip.partyRate}</td>
-                        <td style={{ color: 'var(--color-success)', fontWeight: 700 }}>₹{trip.ownerAmount.toLocaleString('en-IN')}</td>
-                        <td style={{ color: 'var(--color-warning)', fontWeight: 700 }}>₹{trip.partyAmount.toLocaleString('en-IN')}</td>
+                        <td>₹{trip.ownerRate}</td>
+                        <td style={{ color: 'var(--color-success)', fontWeight: 700 }}>₹{trip.partyAmount.toLocaleString('en-IN')}</td>
+                        <td style={{ color: 'var(--color-warning)', fontWeight: 700 }}>₹{trip.ownerAmount.toLocaleString('en-IN')}</td>
                         <td style={{ color: trip.profit >= 0 ? 'var(--color-success)' : 'var(--color-danger)', fontWeight: 700 }}>₹{trip.profit.toLocaleString('en-IN')}</td>
                         <td>
                           <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
@@ -323,11 +323,11 @@ export default async function TripsPage({ searchParams }: TripsPageProps) {
                       </div>
                       <div className="mobile-card-field">
                         <span className="mobile-card-field-label">Revenue</span>
-                        <span className="mobile-card-field-value success">₹{trip.ownerAmount.toLocaleString('en-IN')}</span>
+                        <span className="mobile-card-field-value success">₹{trip.partyAmount.toLocaleString('en-IN')}</span>
                       </div>
                       <div className="mobile-card-field">
                         <span className="mobile-card-field-label">Payout</span>
-                        <span className="mobile-card-field-value warning">₹{trip.partyAmount.toLocaleString('en-IN')}</span>
+                        <span className="mobile-card-field-value warning">₹{trip.ownerAmount.toLocaleString('en-IN')}</span>
                       </div>
                       {trip.invoiceNo !== 'N/A' && (
                         <div className="mobile-card-field">

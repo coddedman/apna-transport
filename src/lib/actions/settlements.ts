@@ -3,6 +3,7 @@
 import { prisma } from '@/lib/db'
 import { auth } from '@/lib/auth'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
+import { unrecoveredAdvance } from '@/lib/finance/settlement'
 
 export interface SettlementRateGroup { rate: number; trips: number; weight: number; amount: number }
 
@@ -50,6 +51,11 @@ async function computeSettlement(formData: FormData, transporterId: string): Pro
     where: { ownerId },
     orderBy: { periodEnd: 'desc' }
   })
+  // carryForward is only known once the previous settlement is marked settled; building on a
+  // pending one would silently drop whatever balance it ends up carrying forward.
+  if (lastSettlement?.status === 'PENDING') {
+    throw new Error('The previous settlement for this owner is still pending. Mark it settled or delete it before generating a new one.')
+  }
 
   let periodStart: Date
   if (useTillDate) {
@@ -102,21 +108,12 @@ async function computeSettlement(formData: FormData, transporterId: string): Pro
 
   if (!owner || owner.transporterId !== transporterId) throw new Error('Owner not found')
 
-  // Owner advances: all-time cumulative advances given to owner minus advances already deducted in prior settlements
-  const totalAdvancesGivenAgg = await prisma.ownerAdvance.aggregate({
-    _sum: { amount: true },
-    where: { ownerId }
-  })
-  const totalAdvancesGiven = totalAdvancesGivenAgg._sum.amount || 0
-
-  const priorDeductionsAgg = await prisma.settlement.aggregate({
-    _sum: { totalAdvances: true },
-    where: { ownerId }
-  })
-  const alreadyDeductedAdvances = priorDeductionsAgg._sum.totalAdvances || 0
-
-  // Available all-time cumulative unrecovered advance balance
-  const availableAdvance = Math.max(0, totalAdvancesGiven - alreadyDeductedAdvances)
+  // Owner advances given up to periodEnd, minus advances already deducted in prior settlements
+  const [advances, priorDeductionsAgg] = await Promise.all([
+    prisma.ownerAdvance.findMany({ where: { ownerId }, select: { date: true, amount: true } }),
+    prisma.settlement.aggregate({ _sum: { totalAdvances: true }, where: { ownerId } }),
+  ])
+  const availableAdvance = unrecoveredAdvance(advances, periodEnd, priorDeductionsAgg._sum.totalAdvances || 0)
 
   let totalOwnerPayout = 0
   let totalFuel = 0
@@ -243,32 +240,31 @@ export async function markSettled(settlementId: string, paidAmountInput?: number
 
   // Determine paidAmount and carryForward
   const paidAmount = paidAmountInput !== undefined ? paidAmountInput : settlement.finalPayout
+  if (!Number.isFinite(paidAmount)) throw new Error('Paid amount must be a number')
   const carryForward = carryForwardInput !== undefined ? carryForwardInput : (settlement.finalPayout - paidAmount)
 
-  await prisma.settlement.update({
-    where: { id: settlementId },
-    data: {
-      status: 'SETTLED',
-      settledAt: new Date(),
-      paidAmount,
-      carryForward,
+  // Status flip and its payout record land together or not at all.
+  await prisma.$transaction(async tx => {
+    const flipped = await tx.settlement.updateMany({
+      where: { id: settlementId, status: 'PENDING' },
+      data: { status: 'SETTLED', settledAt: new Date(), paidAmount, carryForward },
+    })
+    if (flipped.count !== 1) throw new Error('Settlement is already marked settled')
+
+    if (paidAmount !== 0) {
+      await tx.transaction.create({
+        data: {
+          transporterId,
+          ownerId: settlement.ownerId,
+          settlementId: settlement.id,
+          type: paidAmount > 0 ? 'OWNER_PAYMENT' : 'REFUND',
+          amount: Math.abs(paidAmount),
+          status: 'COMPLETED',
+          description: `Settlement payout/adjustment for period ${settlement.periodStart.toISOString().split('T')[0]} to ${settlement.periodEnd.toISOString().split('T')[0]}`
+        }
+      })
     }
   })
-
-  // Create transaction if paidAmount != 0
-  if (paidAmount !== 0) {
-    await prisma.transaction.create({
-      data: {
-        transporterId,
-        ownerId: settlement.ownerId,
-        settlementId: settlement.id,
-        type: paidAmount > 0 ? 'OWNER_PAYMENT' : 'REFUND',
-        amount: Math.abs(paidAmount),
-        status: 'COMPLETED',
-        description: `Settlement payout/adjustment for period ${settlement.periodStart.toISOString().split('T')[0]} to ${settlement.periodEnd.toISOString().split('T')[0]}`
-      }
-    })
-  }
 
   revalidateDashboard()
 }
@@ -297,7 +293,10 @@ export async function deleteSettlement(settlementId: string) {
     throw new Error('Only the most recent settlement for this owner can be deleted (older ones carry forward into later ones)')
   }
 
-  await prisma.settlement.delete({ where: { id: settlementId } })
+  await prisma.$transaction([
+    prisma.transaction.deleteMany({ where: { settlementId } }),
+    prisma.settlement.delete({ where: { id: settlementId } }),
+  ])
   revalidateDashboard()
 }
 
@@ -317,6 +316,7 @@ export async function updateSettlement(
   if (!settlement || settlement.owner.transporterId !== transporterId) {
     throw new Error('Settlement not found')
   }
+  if (settlement.status === 'SETTLED') throw new Error('A settled settlement cannot be edited. Delete it and generate it again.')
 
   const rev = data.totalRevenue ?? settlement.totalRevenue
   const fuel = data.totalFuel ?? settlement.totalFuel

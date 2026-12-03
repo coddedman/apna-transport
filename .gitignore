@@ -48,3 +48,6 @@ next-env.d.ts
 *.sqlite
 out.txt
 test-db.js
+
+# Playwright MCP browser-testing output
+/.playwright-mcp/
