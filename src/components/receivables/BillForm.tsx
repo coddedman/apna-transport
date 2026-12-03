@@ -6,6 +6,7 @@ import { createPartyBill, calculateBillFromTrips } from '@/lib/actions/receivabl
 import { summarizeTrips } from '@/lib/finance/tripBilling'
 import { money } from '@/lib/finance/receivables'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 interface Project { id: string; projectName: string; partyRate: number }
 type Trip = Awaited<ReturnType<typeof calculateBillFromTrips>>['trips'][number]
@@ -46,7 +47,7 @@ export default function BillForm({ projects, initial, label = '+ Record Bill' }:
       try {
         const result = await calculateBillFromTrips(projectId, start, end)
         setTrips(result.trips); setSelected(result.trips.map(trip => trip.id)); setLoaded(true)
-      } catch (e) { setError(e instanceof Error ? e.message : 'Could not load trips') }
+      } catch (e) { setError(errorMessage(e, 'Could not load trips')) }
     })
   }
   function submit(event: React.FormEvent) {
@@ -59,7 +60,7 @@ export default function BillForm({ projects, initial, label = '+ Record Bill' }:
           incentive: billType === 'FREIGHT' ? Number(incentive) || 0 : 0,
           submittedAt: submitted || undefined, dueDate: due || undefined, remarks: remarks || undefined })
         toast.success('Invoice saved'); reset(); setOpen(false)
-      } catch (e) { setError(e instanceof Error ? e.message : 'Could not save invoice') }
+      } catch (e) { setError(errorMessage(e, 'Could not save invoice')) }
     })
   }
   return <>

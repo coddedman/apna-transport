@@ -3,6 +3,7 @@
 import { prisma } from '@/lib/db'
 import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
+import { UserError } from '@/lib/user-error'
 
 export async function createOwnerAdvance(formData: FormData) {
   const { transporterId } = await requireTenant()
@@ -14,11 +15,11 @@ export async function createOwnerAdvance(formData: FormData) {
   const dateStr   = formData.get('date') as string
 
   if (!ownerId || isNaN(amount) || amount <= 0) {
-    throw new Error('Owner and a valid amount are required')
+    throw new UserError('Owner and a valid amount are required')
   }
 
   const owner = await prisma.owner.findFirst({ where: { id: ownerId, transporterId } })
-  if (!owner) throw new Error('Owner not found')
+  if (!owner) throw new UserError('Owner not found')
 
   const advanceDate = dateStr ? new Date(dateStr + 'T00:00:00') : new Date()
 
@@ -39,7 +40,7 @@ export async function updateOwnerAdvance(formData: FormData) {
   const dateStr   = formData.get('date') as string
 
   if (!advanceId || isNaN(amount) || amount <= 0) {
-    throw new Error('Valid advance ID and amount are required')
+    throw new UserError('Valid advance ID and amount are required')
   }
 
   const advance = await prisma.ownerAdvance.findFirst({
@@ -47,7 +48,7 @@ export async function updateOwnerAdvance(formData: FormData) {
     include: { owner: true }
   })
   if (!advance || advance.owner.transporterId !== transporterId) {
-    throw new Error('Advance not found')
+    throw new UserError('Advance not found')
   }
 
   const advanceDate = dateStr ? new Date(dateStr + 'T00:00:00') : advance.date
@@ -68,7 +69,7 @@ export async function deleteOwnerAdvance(advanceId: string) {
     include: { owner: true }
   })
   if (!advance || advance.owner.transporterId !== transporterId) {
-    throw new Error('Advance not found')
+    throw new UserError('Advance not found')
   }
 
   await prisma.ownerAdvance.delete({ where: { id: advanceId } })

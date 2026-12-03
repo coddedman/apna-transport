@@ -4,6 +4,7 @@ import { createMultipleExpenses } from '@/lib/actions/expenses'
 import { useState } from 'react'
 import { useLoading } from '@/lib/context/LoadingContext'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 interface ExpenseFormProps {
   vehicles: { id: string, plateNo: string }[]
@@ -83,8 +84,8 @@ export default function ExpenseForm({ vehicles, projects, onSuccess }: ExpenseFo
           return `Successfully logged ${res.count} expenses!`
         },
         error: (err) => {
-          setError(err.message || 'Something went wrong')
-          return err.message || 'Failed to log expenses'
+          setError(errorMessage(err, 'Something went wrong'))
+          return errorMessage(err, 'Failed to log expenses')
         }
       }
     ).finally(() => {

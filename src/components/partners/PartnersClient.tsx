@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { upsertPartner, deletePartner, addCompanyExpense, deleteCompanyExpense } from '@/lib/actions/partners'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 type Partner = { id: string; name: string; phone: string | null; equityPct: number; investedAmount: number; paidOutAmount: number }
 type CompanyExp = { id: string; date: Date; amount: number; type: string; description: string | null }
@@ -56,7 +57,7 @@ export default function PartnersClient({ partners: init, expenses: initExp, netP
         setEditingP(false)
         // Refresh is handled by revalidatePath; for optimistic UI:
         window.location.reload()
-      } catch (e: any) { toast.error(e.message) }
+      } catch (e: any) { toast.error(errorMessage(e)) }
     })
   }
 
@@ -64,7 +65,7 @@ export default function PartnersClient({ partners: init, expenses: initExp, netP
     if (!confirm(`Remove ${name} as a partner?`)) return
     start(async () => {
       try { await deletePartner(id); toast.success('Partner removed'); window.location.reload() }
-      catch (e: any) { toast.error(e.message) }
+      catch (e: any) { toast.error(errorMessage(e)) }
     })
   }
 
@@ -76,14 +77,14 @@ export default function PartnersClient({ partners: init, expenses: initExp, netP
         toast.success('Expense recorded')
         setEForm(f => ({ ...f, amount: '', description: '' }))
         window.location.reload()
-      } catch (e: any) { toast.error(e.message) }
+      } catch (e: any) { toast.error(errorMessage(e)) }
     })
   }
 
   function handleDeleteExpense(id: string) {
     start(async () => {
       try { await deleteCompanyExpense(id); toast.success('Deleted'); window.location.reload() }
-      catch (e: any) { toast.error(e.message) }
+      catch (e: any) { toast.error(errorMessage(e)) }
     })
   }
 

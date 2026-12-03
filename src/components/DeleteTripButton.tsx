@@ -3,6 +3,7 @@
 import { deleteTrip } from '@/lib/actions/trips'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 interface DeleteTripButtonProps {
   tripId: string
@@ -20,7 +21,7 @@ export default function DeleteTripButton({ tripId, vehiclePlate }: DeleteTripBut
       {
         loading: 'Deleting trip...',
         success: 'Trip deleted',
-        error: (err) => err.message || 'Failed to delete',
+        error: (err) => errorMessage(err, 'Failed to delete'),
       }
     ).catch(() => {}).finally(() => {
       setLoading(false)

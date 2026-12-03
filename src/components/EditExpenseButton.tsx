@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import Modal from './Modal'
 import { updateExpense, deleteExpense } from '@/lib/actions/expenses'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 interface EditExpenseButtonProps {
   expense: {
@@ -37,7 +38,7 @@ export default function EditExpenseButton({ expense, vehicles, projects }: EditE
         toast.success('Expense updated')
         setIsOpen(false)
       } catch (err: any) {
-        toast.error(err.message || 'Failed to update')
+        toast.error(errorMessage(err, 'Failed to update'))
       }
     })
   }
@@ -50,7 +51,7 @@ export default function EditExpenseButton({ expense, vehicles, projects }: EditE
         toast.success('Expense deleted')
         setIsOpen(false)
       } catch (err: any) {
-        toast.error(err.message || 'Failed to delete')
+        toast.error(errorMessage(err, 'Failed to delete'))
       }
     })
   }

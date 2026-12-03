@@ -5,6 +5,7 @@ import { useState, useMemo } from 'react'
 import Modal from './Modal'
 import { useLoading } from '@/lib/context/LoadingContext'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 const fmt = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
 
@@ -59,7 +60,7 @@ export default function GenerateSettlementButton({ owners, lastSettlementByOwner
       setPreview(calc)
       setPendingFormData(formData)
     } catch (err: any) {
-      setError(err.message || 'Failed to compute preview')
+      setError(errorMessage(err, 'Failed to compute preview'))
     } finally {
       setLoading(false)
     }
@@ -76,7 +77,7 @@ export default function GenerateSettlementButton({ owners, lastSettlementByOwner
       {
         loading: 'Generating settlement...',
         success: () => { closeAndReset(); return 'Settlement generated!' },
-        error: (err) => { setError(err.message || 'Failed'); return err.message || 'Failed' }
+        error: (err) => { setError(errorMessage(err, 'Failed')); return errorMessage(err, 'Failed') }
       }
     ).finally(() => { setLoading(false); setGlobalLoading(false) })
   }

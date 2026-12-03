@@ -4,6 +4,7 @@ import { createVehicle } from '@/lib/actions/vehicles'
 import { useState } from 'react'
 import { useLoading } from '@/lib/context/LoadingContext'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 interface VehicleFormProps {
   owners: { id: string, ownerName: string }[]
@@ -30,8 +31,8 @@ export default function VehicleForm({ owners, projects, onSuccess }: VehicleForm
           return 'Vehicle registered successfully!'
         },
         error: (err) => {
-          setError(err.message || 'Something went wrong')
-          return err.message || 'Failed to register vehicle'
+          setError(errorMessage(err, 'Something went wrong'))
+          return errorMessage(err, 'Failed to register vehicle')
         }
       }
     ).finally(() => {

@@ -3,6 +3,7 @@
 import { deleteVehicle } from '@/lib/actions/vehicles'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 interface DeleteVehicleButtonProps {
   vehicleId: string
@@ -24,7 +25,7 @@ export default function DeleteVehicleButton({ vehicleId, plateNo, tripCount, exp
       {
         loading: 'Deleting vehicle...',
         success: 'Vehicle deleted',
-        error: (err) => err.message || 'Failed to delete',
+        error: (err) => errorMessage(err, 'Failed to delete'),
       }
     ).catch(() => {}).finally(() => {
       setLoading(false)

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { addDailyLumpsum, updateDailyLumpsum, deleteDailyLumpsum, generateTally, type TallyResult, type DailyEntry, type CategoryTally } from '@/lib/actions/tally'
+import { errorMessage } from '@/lib/user-error'
 
 const fmt = (n: number) => `₹${Math.round(Math.abs(n)).toLocaleString('en-IN')}`
 
@@ -85,7 +86,7 @@ export default function TallyPage() {
         const data = await generateTally(start, end)
         setTally(data)
       } catch (err: any) {
-        alert(err.message)
+        alert(errorMessage(err))
       }
     })
   }
@@ -110,7 +111,7 @@ export default function TallyPage() {
           setTally(data)
         }
       } catch (err: any) {
-        alert(err.message)
+        alert(errorMessage(err))
       }
     })
   }
@@ -125,7 +126,7 @@ export default function TallyPage() {
           setTally(data)
         }
       } catch (err: any) {
-        alert(err.message)
+        alert(errorMessage(err))
       }
     })
   }
@@ -140,7 +141,7 @@ export default function TallyPage() {
           setTally(data)
         }
       } catch (err: any) {
-        alert(err.message)
+        alert(errorMessage(err))
       }
     })
   }

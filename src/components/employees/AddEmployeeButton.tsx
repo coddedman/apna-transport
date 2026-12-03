@@ -6,6 +6,7 @@ import { Designation, CostBucket } from '@prisma/client'
 import Modal from '@/components/Modal'
 import toast from 'react-hot-toast'
 import { createEmployee } from '@/lib/actions/employees'
+import { errorMessage } from '@/lib/user-error'
 
 const DESIGNATIONS: { value: Designation; label: string; bucket: CostBucket }[] = [
   { value: 'DRIVER', label: 'Driver', bucket: 'VEHICLE' },
@@ -68,7 +69,7 @@ export default function AddEmployeeButton() {
       setIsOpen(false)
       router.refresh()
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to add employee'
+      const msg = errorMessage(err, 'Failed to add employee')
       setError(msg)
       toast.error(msg)
     } finally {

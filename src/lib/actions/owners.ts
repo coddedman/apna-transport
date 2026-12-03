@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db'
 import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
 import bcrypt from 'bcryptjs'
+import { UserError } from '@/lib/user-error'
 
 export async function getOwners() {
   const { transporterId } = await requireTenant()
@@ -29,16 +30,16 @@ export async function createOwner(formData: FormData) {
   const password = (formData.get('password') as string)?.trim()
 
   if (!ownerName || !phone) {
-    throw new Error('Owner name and phone are required')
+    throw new UserError('Owner name and phone are required')
   }
-  if (password && password.length < 8) throw new Error('Password must be at least 8 characters')
+  if (password && password.length < 8) throw new UserError('Password must be at least 8 characters')
 
   let userId: string | undefined
 
   if (email && password) {
     const existing = await prisma.user.findUnique({ where: { email } })
     if (existing) {
-      throw new Error('This email is already registered')
+      throw new UserError('This email is already registered')
     }
 
     const hashedPassword = await bcrypt.hash(password, 10)
@@ -79,9 +80,9 @@ export async function updateOwner(formData: FormData) {
   const resetPassword = formData.get('resetPassword') as string
 
   if (!ownerId || !ownerName || !phone) {
-    throw new Error('Owner name and phone are required')
+    throw new UserError('Owner name and phone are required')
   }
-  if (resetPassword && resetPassword.length < 8) throw new Error('Password must be at least 8 characters')
+  if (resetPassword && resetPassword.length < 8) throw new UserError('Password must be at least 8 characters')
 
   // Get existing owner
   const existing = await prisma.owner.findUnique({
@@ -90,7 +91,7 @@ export async function updateOwner(formData: FormData) {
   })
 
   if (!existing || existing.transporterId !== transporterId) {
-    throw new Error('Owner not found')
+    throw new UserError('Owner not found')
   }
 
   // If owner has a linked user account, update email
@@ -101,7 +102,7 @@ export async function updateOwner(formData: FormData) {
       // Check if new email is taken
       const emailTaken = await prisma.user.findUnique({ where: { email } })
       if (emailTaken && emailTaken.id !== existing.userId) {
-        throw new Error('This email is already registered')
+        throw new UserError('This email is already registered')
       }
       updateData.email = email
     }
@@ -123,7 +124,7 @@ export async function updateOwner(formData: FormData) {
   // If no user exists but email+resetPassword provided, create one
   if (!existing.userId && email && resetPassword) {
     const emailTaken = await prisma.user.findUnique({ where: { email } })
-    if (emailTaken) throw new Error('This email is already registered')
+    if (emailTaken) throw new UserError('This email is already registered')
 
     const hashedPassword = await bcrypt.hash(resetPassword, 10)
     const newUser = await prisma.user.create({
@@ -172,11 +173,11 @@ export async function deleteOwner(ownerId: string) {
   })
 
   if (!owner || owner.transporterId !== transporterId) {
-    throw new Error('Owner not found')
+    throw new UserError('Owner not found')
   }
 
   if (owner.vehicles.length > 0) {
-    throw new Error(`Cannot delete: ${owner.ownerName} has ${owner.vehicles.length} vehicle(s) linked. Remove them first.`)
+    throw new UserError(`Cannot delete: ${owner.ownerName} has ${owner.vehicles.length} vehicle(s) linked. Remove them first.`)
   }
 
   // Delete linked user account if exists — use transaction to prevent orphaned records

@@ -3,6 +3,7 @@
 import { prisma } from '@/lib/db'
 import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
+import { UserError } from '@/lib/user-error'
 
 async function getTransporterId() {
   return (await requireTenant()).transporterId
@@ -25,7 +26,7 @@ export async function addCashFlow(data: {
   description?: string
 }) {
   const tid = await getTransporterId()
-  if (data.amount <= 0) throw new Error('Amount must be positive')
+  if (data.amount <= 0) throw new UserError('Amount must be positive')
   await prisma.cashFlow.create({
     data: {
       date: new Date(data.date),

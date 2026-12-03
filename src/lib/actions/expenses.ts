@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db'
 import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
 import { ExpenseType } from '@prisma/client'
+import { UserError } from '@/lib/user-error'
 
 export async function createExpense(formData: FormData) {
   const { transporterId } = await requireTenant('FIELD_MANAGER')
@@ -16,14 +17,14 @@ export async function createExpense(formData: FormData) {
   const projectId = formData.get('projectId') as string
 
   if (!vehicleId || isNaN(amount) || !type) {
-    throw new Error('Missing or invalid required fields')
+    throw new UserError('Missing or invalid required fields')
   }
 
   // Verify vehicle belongs to this transporter
   const vehicle = await prisma.vehicle.findFirst({
     where: { id: vehicleId, owner: { transporterId } }
   })
-  if (!vehicle) throw new Error('Vehicle not found')
+  if (!vehicle) throw new UserError('Vehicle not found')
 
   const expenseDate = dateStr ? new Date(dateStr + 'T00:00:00') : new Date()
 
@@ -75,7 +76,7 @@ export async function createMultipleExpenses(expensesData: {
       date: e.date ? new Date(e.date + 'T00:00:00') : new Date(),
     }))
 
-  if (validData.length === 0) throw new Error('No valid expenses to log')
+  if (validData.length === 0) throw new UserError('No valid expenses to log')
 
   const result = await prisma.expense.createMany({
     data: validData
@@ -98,7 +99,7 @@ export async function updateExpense(formData: FormData) {
   const vehicleId = formData.get('vehicleId') as string
 
   if (!expenseId || isNaN(amount) || !type) {
-    throw new Error('Missing or invalid required fields')
+    throw new UserError('Missing or invalid required fields')
   }
 
   // Verify ownership
@@ -107,7 +108,7 @@ export async function updateExpense(formData: FormData) {
     include: { vehicle: { include: { owner: true } } }
   })
   if (!expense || expense.vehicle.owner.transporterId !== transporterId) {
-    throw new Error('Expense not found')
+    throw new UserError('Expense not found')
   }
 
   const expenseDate = dateStr ? new Date(dateStr + 'T00:00:00') : expense.date
@@ -135,7 +136,7 @@ export async function deleteExpense(expenseId: string) {
     include: { vehicle: { include: { owner: true } } }
   })
   if (!expense || expense.vehicle.owner.transporterId !== transporterId) {
-    throw new Error('Expense not found')
+    throw new UserError('Expense not found')
   }
 
   await prisma.expense.delete({ where: { id: expenseId } })

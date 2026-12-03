@@ -3,6 +3,7 @@
 import { changePassword } from '@/lib/actions/auth'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { errorMessage } from '@/lib/user-error'
 
 export default function ChangePasswordPage() {
   const [loading, setLoading] = useState(false)
@@ -17,7 +18,7 @@ export default function ChangePasswordPage() {
       // changePassword signs the user out; they sign in again with the new password.
       window.location.href = '/login'
     } catch (err: any) {
-      setError(err.message || 'Something went wrong')
+      setError(errorMessage(err, 'Something went wrong'))
     } finally {
       setLoading(false)
     }

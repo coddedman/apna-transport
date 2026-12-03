@@ -3,6 +3,7 @@
 import { prisma } from '@/lib/db'
 import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
+import { UserError } from '@/lib/user-error'
 
 async function getTransporterId() {
   return (await requireTenant()).transporterId
@@ -15,7 +16,7 @@ async function getTransporterId() {
 export async function getRatePeriods(projectId: string) {
   const tid = await getTransporterId()
   const project = await prisma.project.findFirst({ where: { id: projectId, transporterId: tid } })
-  if (!project) throw new Error('Project not found')
+  if (!project) throw new UserError('Project not found')
 
   return prisma.ratePeriod.findMany({
     where: { projectId },
@@ -33,9 +34,9 @@ export async function createRatePeriod(data: {
 }) {
   const tid = await getTransporterId()
   const project = await prisma.project.findFirst({ where: { id: data.projectId, transporterId: tid } })
-  if (!project) throw new Error('Project not found')
+  if (!project) throw new UserError('Project not found')
 
-  if (data.partyRate < 0 || data.ownerRate < 0) throw new Error('Rates cannot be negative')
+  if (data.partyRate < 0 || data.ownerRate < 0) throw new UserError('Rates cannot be negative')
 
   const period = await prisma.ratePeriod.create({
     data: {
@@ -59,7 +60,7 @@ export async function updateRatePeriod(id: string, data: { partyRate: number; ow
     where: { id },
     include: { project: { select: { transporterId: true } } }
   })
-  if (!period || period.project.transporterId !== tid) throw new Error('Rate period not found')
+  if (!period || period.project.transporterId !== tid) throw new UserError('Rate period not found')
 
   await prisma.ratePeriod.update({
     where: { id },
@@ -76,7 +77,7 @@ export async function deleteRatePeriod(id: string) {
     where: { id },
     include: { project: { select: { transporterId: true } } }
   })
-  if (!period || period.project.transporterId !== tid) throw new Error('Rate period not found')
+  if (!period || period.project.transporterId !== tid) throw new UserError('Rate period not found')
 
   await prisma.ratePeriod.delete({ where: { id } })
   revalidateDashboard()
@@ -131,7 +132,7 @@ export async function generateFortnightlyPeriods(
 ) {
   const tid = await getTransporterId()
   const project = await prisma.project.findFirst({ where: { id: projectId, transporterId: tid } })
-  if (!project) throw new Error('Project not found')
+  if (!project) throw new UserError('Project not found')
 
   const periods: { periodStart: Date; periodEnd: Date; label: string }[] = []
 

@@ -4,20 +4,21 @@ import { prisma } from '@/lib/db'
 import { auth, signOut } from '@/lib/auth'
 import bcrypt from 'bcryptjs'
 import { TRIAL_DAYS } from '@/lib/access'
+import { UserError } from '@/lib/user-error'
 
 export async function changePassword(formData: FormData) {
   const session = await auth()
-  if (!session?.user?.id) throw new Error('Unauthorized')
+  if (!session?.user?.id) throw new UserError('Unauthorized')
 
   const newPassword = formData.get('newPassword') as string
   const confirmPassword = formData.get('confirmPassword') as string
 
   if (!newPassword || newPassword.length < 8) {
-    throw new Error('Password must be at least 8 characters')
+    throw new UserError('Password must be at least 8 characters')
   }
 
   if (newPassword !== confirmPassword) {
-    throw new Error('Passwords do not match')
+    throw new UserError('Passwords do not match')
   }
 
   const hashedPassword = await bcrypt.hash(newPassword, 10)

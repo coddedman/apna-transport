@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { generateFortnightlyPnL, type FortnightlyReport, type FortnightPnL } from '@/lib/actions/reports'
+import { errorMessage } from '@/lib/user-error'
 
 const fmt = (n: number) => `₹${Math.round(Math.abs(n)).toLocaleString('en-IN')}`
 const fmtSm = (n: number) => {
@@ -150,7 +151,7 @@ export default function FortnightlyPnL({ initialYear, initialMonth }: Props) {
         const data = await generateFortnightlyPnL(y, m)
         setReport(data)
       } catch (err: any) {
-        alert(err.message || 'Failed to load report')
+        alert(errorMessage(err, 'Failed to load report'))
       }
     })
   }

@@ -4,6 +4,7 @@ import { createOwner } from '@/lib/actions/owners'
 import { useState } from 'react'
 import { useLoading } from '@/lib/context/LoadingContext'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 export default function OwnerForm({ onSuccess }: { onSuccess: () => void }) {
   const [loading, setLoading] = useState(false)
@@ -32,8 +33,8 @@ export default function OwnerForm({ onSuccess }: { onSuccess: () => void }) {
           return 'Owner added successfully!'
         },
         error: (err) => {
-          setError(err.message || 'Something went wrong')
-          return err.message || 'Failed to add owner'
+          setError(errorMessage(err, 'Something went wrong'))
+          return errorMessage(err, 'Failed to add owner')
         }
       }
     ).finally(() => {

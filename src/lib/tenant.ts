@@ -2,6 +2,7 @@ import type { Role } from '@prisma/client'
 import { auth, passwordVersion } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { tenantBlocked } from '@/lib/access'
+import { UserError } from '@/lib/user-error'
 
 // The signed-in user as the database sees them now, not as the 30-day session token remembers.
 // Null when the user was deleted or their password changed after this session was issued.
@@ -26,9 +27,9 @@ export async function requireTenant(...extraRoles: Role[]) {
   const user = await currentUser()
   const allowed: Role[] = ['ORG_ADMIN', ...extraRoles]
   if (!user?.transporterId || !user.transporter || !allowed.includes(user.role) || user.mustChangePassword) {
-    throw new Error('Unauthorized')
+    throw new UserError('Unauthorized')
   }
-  if (tenantBlocked(user.transporter)) throw new Error('Your free trial has ended. Contact support to activate your account.')
+  if (tenantBlocked(user.transporter)) throw new UserError('Your free trial has ended. Contact support to activate your account.')
 
   return { transporterId: user.transporterId, userId: user.id, role: user.role }
 }

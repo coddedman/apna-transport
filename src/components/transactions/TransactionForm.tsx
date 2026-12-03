@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { createTransaction, updateTransactionStatus, deleteTransaction } from '@/lib/actions/transactions'
 import type { TransactionType, TransactionStatus } from '@prisma/client'
+import { errorMessage } from '@/lib/user-error'
 
 const TYPE_CONFIG: Record<string, { label: string; icon: string; color: string }> = {
   PARTY_PAYMENT: { label: 'Party Payment', icon: '🏢', color: '#10b981' },
@@ -66,7 +67,7 @@ export default function TransactionForm({ owners, projects, settlements }: Props
         resetForm()
         setShowForm(false)
       } catch (err: any) {
-        alert(err.message || 'Failed to create transaction')
+        alert(errorMessage(err, 'Failed to create transaction'))
       }
     })
   }

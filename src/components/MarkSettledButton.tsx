@@ -5,6 +5,7 @@ import { useState } from 'react'
 import Modal from './Modal'
 import { useLoading } from '@/lib/context/LoadingContext'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 interface SettlementInfo {
   id: string
@@ -41,7 +42,7 @@ export default function MarkSettledButton({ settlement }: { settlement: Settleme
       {
         loading: 'Marking as settled...',
         success: () => { setIsOpen(false); return 'Settlement updated and marked as settled!' },
-        error: (err) => { setError(err.message || 'Failed'); return err.message || 'Failed' }
+        error: (err) => { setError(errorMessage(err, 'Failed')); return errorMessage(err, 'Failed') }
       }
     ).finally(() => {
       setLoading(false)

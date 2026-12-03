@@ -8,6 +8,7 @@ import OverallPaymentForm from './OverallPaymentForm'
 import EditBillModal from './EditBillModal'
 import ExportCSVButton from '@/components/ExportCSVButton'
 import { deletePartyBill } from '@/lib/actions/receivables'
+import { errorMessage } from '@/lib/user-error'
 
 interface Project { id: string; projectName: string; partyRate: number }
 
@@ -141,7 +142,7 @@ export default function BillTracker({ bills, summary, projectWise, projects, unb
       try {
         await deletePartyBill(billId)
       } catch (err: any) {
-        alert(err.message)
+        alert(errorMessage(err))
       } finally {
         setDeletingId(null)
       }

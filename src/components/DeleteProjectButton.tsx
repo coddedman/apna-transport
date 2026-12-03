@@ -3,6 +3,7 @@
 import { deleteProject } from '@/lib/actions/projects'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 interface DeleteProjectButtonProps {
   projectId: string
@@ -24,7 +25,7 @@ export default function DeleteProjectButton({ projectId, projectName, tripCount,
       {
         loading: 'Deleting project...',
         success: 'Project deleted',
-        error: (err) => err.message || 'Failed to delete',
+        error: (err) => errorMessage(err, 'Failed to delete'),
       }
     ).catch(() => {}).finally(() => {
       setLoading(false)

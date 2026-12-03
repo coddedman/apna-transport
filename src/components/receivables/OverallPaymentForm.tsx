@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { addBulkPartyPayment } from '@/lib/actions/receivables'
+import { errorMessage } from '@/lib/user-error'
 
 interface Project {
   id: string
@@ -79,7 +80,7 @@ export default function OverallPaymentForm({ projects, projectWise, totalPending
         resetForm()
         setShowForm(false)
       } catch (err: any) {
-        setError(err.message || 'Failed to record payment')
+        setError(errorMessage(err, 'Failed to record payment'))
       }
     })
   }

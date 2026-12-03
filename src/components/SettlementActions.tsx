@@ -6,6 +6,7 @@ import { generateBillFromSettlement, BillSummary } from '@/lib/actions/billing'
 import Modal from './Modal'
 import BillOutput from './billing/BillOutput'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 const fmt = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
 const fmtDate = (d: string | Date) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -62,7 +63,7 @@ export default function SettlementActions({ settlement: s }: Props) {
       await deleteSettlement(s.id)
       toast.success('Settlement deleted')
     } catch (e: any) {
-      toast.error(e.message || 'Failed to delete')
+      toast.error(errorMessage(e, 'Failed to delete'))
     }
     setDeleting(false)
   }
@@ -74,7 +75,7 @@ export default function SettlementActions({ settlement: s }: Props) {
       toast.success('Settlement updated')
       setEditOpen(false)
     } catch (e: any) {
-      toast.error(e.message || 'Failed to update')
+      toast.error(errorMessage(e, 'Failed to update'))
     }
     setSaving(false)
   }
@@ -87,7 +88,7 @@ export default function SettlementActions({ settlement: s }: Props) {
         setBillOpen(true)
         toast.success(`Bill generated — ${result.vehicles.length} vehicles, ${result.grandTotal.trips} trips`)
       } catch (e: any) {
-        toast.error(e.message || 'Failed to generate bill')
+        toast.error(errorMessage(e, 'Failed to generate bill'))
       }
     })
   }

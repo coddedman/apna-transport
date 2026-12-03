@@ -5,6 +5,7 @@ import Modal from './Modal'
 import { createOwnerAdvance } from '@/lib/actions/ownerAdvances'
 import { useLoading } from '@/lib/context/LoadingContext'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 interface OwnerAdvanceButtonProps {
   owners: { id: string; ownerName: string }[]
@@ -28,7 +29,7 @@ export default function OwnerAdvanceButton({ owners, projects }: OwnerAdvanceBut
         toast.success('Owner advance logged successfully')
         setIsOpen(false)
       } catch (err: any) {
-        toast.error(err.message || 'Failed to log advance')
+        toast.error(errorMessage(err, 'Failed to log advance'))
       } finally {
         setGlobalLoading(false)
       }

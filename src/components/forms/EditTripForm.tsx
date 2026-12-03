@@ -4,6 +4,7 @@ import { updateTrip } from '@/lib/actions/trips'
 import { useState } from 'react'
 import { useLoading } from '@/lib/context/LoadingContext'
 import toast from 'react-hot-toast'
+import { errorMessage } from '@/lib/user-error'
 
 interface EditTripFormProps {
   trip: any
@@ -32,8 +33,8 @@ export default function EditTripForm({ trip, vehicles, projects, onSuccess }: Ed
           return 'Trip updated successfully!'
         },
         error: (err) => {
-          setError(err.message || 'Something went wrong')
-          return err.message || 'Failed to update trip'
+          setError(errorMessage(err, 'Something went wrong'))
+          return errorMessage(err, 'Failed to update trip')
         }
       }
     ).finally(() => {

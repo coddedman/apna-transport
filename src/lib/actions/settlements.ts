@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db'
 import { requireTenant } from '@/lib/tenant'
 import { revalidateDashboard } from '@/lib/actions/revalidate'
 import { unrecoveredAdvance } from '@/lib/finance/settlement'
+import { UserError } from '@/lib/user-error'
 
 export interface SettlementRateGroup { rate: number; trips: number; weight: number; amount: number }
 
@@ -42,7 +43,7 @@ async function computeSettlement(formData: FormData, transporterId: string): Pro
     ? rawDeductibleTypes
     : ['FUEL', 'TOLL', 'MAINTENANCE', 'DRIVER_ADVANCE', 'CASH_PAYMENT']
 
-  if (!ownerId || !periodEndStr) throw new Error('Owner and end date are required')
+  if (!ownerId || !periodEndStr) throw new UserError('Owner and end date are required')
 
   const useTillDate = !periodStartStr
 
@@ -54,7 +55,7 @@ async function computeSettlement(formData: FormData, transporterId: string): Pro
   // carryForward is only known once the previous settlement is marked settled; building on a
   // pending one would silently drop whatever balance it ends up carrying forward.
   if (lastSettlement?.status === 'PENDING') {
-    throw new Error('The previous settlement for this owner is still pending. Mark it settled or delete it before generating a new one.')
+    throw new UserError('The previous settlement for this owner is still pending. Mark it settled or delete it before generating a new one.')
   }
 
   let periodStart: Date
@@ -106,7 +107,7 @@ async function computeSettlement(formData: FormData, transporterId: string): Pro
     }
   })
 
-  if (!owner || owner.transporterId !== transporterId) throw new Error('Owner not found')
+  if (!owner || owner.transporterId !== transporterId) throw new UserError('Owner not found')
 
   // Owner advances given up to periodEnd, minus advances already deducted in prior settlements
   const [advances, priorDeductionsAgg] = await Promise.all([
@@ -163,7 +164,7 @@ async function computeSettlement(formData: FormData, transporterId: string): Pro
   const finalPayout = netSettlement - availableAdvance + priorCarryForward // balance due to owner
 
   if (tripsCount === 0 && totalDeductions === 0 && availableAdvance === 0 && priorCarryForward === 0) {
-    throw new Error('No trip or expense activity found in this period')
+    throw new UserError('No trip or expense activity found in this period')
   }
 
   return {
@@ -196,7 +197,7 @@ export async function generateSettlement(formData: FormData) {
   })
   if (overlapping) {
     const fmtD = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-    throw new Error(`Overlapping settlement exists (${fmtD(overlapping.periodStart)} – ${fmtD(overlapping.periodEnd)}). Delete it first or adjust dates.`)
+    throw new UserError(`Overlapping settlement exists (${fmtD(overlapping.periodStart)} – ${fmtD(overlapping.periodEnd)}). Delete it first or adjust dates.`)
   }
 
   const settlement = await prisma.settlement.create({
@@ -229,12 +230,12 @@ export async function markSettled(settlementId: string, paidAmountInput?: number
   })
 
   if (!settlement || settlement.owner.transporterId !== transporterId) {
-    throw new Error('Settlement not found')
+    throw new UserError('Settlement not found')
   }
 
   // Determine paidAmount and carryForward
   const paidAmount = paidAmountInput !== undefined ? paidAmountInput : settlement.finalPayout
-  if (!Number.isFinite(paidAmount)) throw new Error('Paid amount must be a number')
+  if (!Number.isFinite(paidAmount)) throw new UserError('Paid amount must be a number')
   const carryForward = carryForwardInput !== undefined ? carryForwardInput : (settlement.finalPayout - paidAmount)
 
   // Status flip and its payout record land together or not at all.
@@ -243,7 +244,7 @@ export async function markSettled(settlementId: string, paidAmountInput?: number
       where: { id: settlementId, status: 'PENDING' },
       data: { status: 'SETTLED', settledAt: new Date(), paidAmount, carryForward },
     })
-    if (flipped.count !== 1) throw new Error('Settlement is already marked settled')
+    if (flipped.count !== 1) throw new UserError('Settlement is already marked settled')
 
     if (paidAmount !== 0) {
       await tx.transaction.create({
@@ -272,7 +273,7 @@ export async function deleteSettlement(settlementId: string) {
   })
 
   if (!settlement || settlement.owner.transporterId !== transporterId) {
-    throw new Error('Settlement not found')
+    throw new UserError('Settlement not found')
   }
 
   // Settlements chain via "last settlement for this owner" lookups (see generateSettlement),
@@ -282,7 +283,7 @@ export async function deleteSettlement(settlementId: string) {
     orderBy: { periodEnd: 'desc' },
   })
   if (latest && latest.id !== settlementId) {
-    throw new Error('Only the most recent settlement for this owner can be deleted (older ones carry forward into later ones)')
+    throw new UserError('Only the most recent settlement for this owner can be deleted (older ones carry forward into later ones)')
   }
 
   await prisma.$transaction([
@@ -304,9 +305,9 @@ export async function updateSettlement(
   })
 
   if (!settlement || settlement.owner.transporterId !== transporterId) {
-    throw new Error('Settlement not found')
+    throw new UserError('Settlement not found')
   }
-  if (settlement.status === 'SETTLED') throw new Error('A settled settlement cannot be edited. Delete it and generate it again.')
+  if (settlement.status === 'SETTLED') throw new UserError('A settled settlement cannot be edited. Delete it and generate it again.')
 
   const rev = data.totalRevenue ?? settlement.totalRevenue
   const fuel = data.totalFuel ?? settlement.totalFuel

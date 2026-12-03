@@ -3,6 +3,7 @@
 import { useTransition } from 'react'
 import toast from 'react-hot-toast'
 import { draftInvoicesNow, issueDraftInvoice, deletePartyBill, updateBillingSettings } from '@/lib/actions/receivables'
+import { errorMessage } from '@/lib/user-error'
 
 interface Draft {
   id: string
@@ -27,7 +28,7 @@ export default function DraftInvoices({ drafts, settings }: { drafts: Draft[]; s
       await work()
       toast.success(done)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Something went wrong')
+      toast.error(errorMessage(err, 'Something went wrong'))
     }
   })
 
